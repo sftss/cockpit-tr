@@ -776,6 +776,7 @@ export type Series = {
   confiance: number | null;
   occurrences: number;
   confirme_auto: boolean;
+  categorie: number | null;
 };
 
 export type Budget = {
@@ -804,6 +805,64 @@ export type SeriesDraft = {
   cadence: Cadence;
   amount: string;
   next_date: string;
+  category_id?: number | null;
+};
+
+export type Family = "depense" | "revenu" | "investissement" | "interne";
+
+export type Category = {
+  id: number;
+  nom: string;
+  famille: Family;
+  parent: number | null;
+  archivee: boolean;
+};
+
+export type CategoryRule = {
+  id: number;
+  type: "contient" | "commence" | "egal";
+  motif: string;
+  categorie: number;
+  categorie_nom: string | null;
+  priorite: number;
+  origine: "manuel" | "appris";
+};
+
+export type BudgetTransaction = {
+  id: string;
+  date: string;
+  compte: string;
+  type: string;
+  libelle: string;
+  mcc: string | null;
+  montant: number;
+  categorie: number | null;
+  categorie_nom: string | null;
+  famille: Family | null;
+  origine: "manuel" | "assistant" | "regle" | "recurrent" | "mcc" | "type" | null;
+  proposition: number | null;
+  proposition_nom: string | null;
+};
+
+export type BudgetTransactions = {
+  nombre: number;
+  entrees: number;
+  sorties: number;
+  a_categoriser: number;
+  transactions: BudgetTransaction[];
+};
+
+export type BudgetMonth = {
+  mois: string;
+  mois_precedent: string;
+  familles: Record<Family | "a_categoriser", { montant: number; mois_precedent: number }>;
+  categories: {
+    categorie: number | null;
+    nom: string;
+    famille: Family | "a_categoriser";
+    montant: number;
+    mois_precedent: number;
+  }[];
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -941,6 +1000,44 @@ export const api = {
   setSeriesStatus: (id: number, status: SeriesStatus) =>
     request(`/api/budget/series/${id}/status`, json("POST", { status })),
   deleteSeries: (id: number) => request(`/api/budget/series/${id}`, { method: "DELETE" }),
+
+  categories: () => request<Category[]>("/api/budget/categories"),
+  createCategory: (data: { nom: string; famille: Family; parent?: number | null }) =>
+    request<{ id: number }>("/api/budget/categories", json("POST", data)),
+  updateCategory: (id: number, data: { nom?: string; archivee?: boolean }) =>
+    request(`/api/budget/categories/${id}`, json("PUT", data)),
+  categoryRules: () => request<CategoryRule[]>("/api/budget/rules"),
+  createCategoryRule: (data: { type: string; motif: string; categorie: number; priorite?: number }) =>
+    request<{ id: number }>("/api/budget/rules", json("POST", data)),
+  previewCategoryRule: (data: { type: string; motif: string }) =>
+    request<{ nombre: number; exemples: { date: string; libelle: string; montant: number }[] }>(
+      "/api/budget/rules/preview",
+      json("POST", data),
+    ),
+  deleteCategoryRule: (id: number) => request(`/api/budget/rules/${id}`, { method: "DELETE" }),
+  budgetTransactions: (filters: {
+    mois?: string;
+    categorie?: number;
+    famille?: string;
+    q?: string;
+    a_categoriser?: boolean;
+  }) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters))
+      if (value !== undefined && value !== "" && value !== false) params.set(key, String(value));
+    return request<BudgetTransactions>(`/api/budget/transactions?${params}`);
+  },
+  setTransactionCategory: (id: string, categorie: number | null, apprendre = false) =>
+    request<{ regle: { regle: number; transactions: number } | null }>(
+      `/api/budget/transactions/${encodeURIComponent(id)}/category`,
+      json("PUT", { categorie, apprendre }),
+    ),
+  acceptSuggestion: (id: string) =>
+    request(`/api/budget/suggestions/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+  refuseSuggestion: (id: string) =>
+    request(`/api/budget/suggestions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  budgetMonth: (mois?: string) =>
+    request<BudgetMonth>(`/api/budget/month${mois ? `?mois=${mois}` : ""}`),
 
   gold: () => request<Gold>("/api/gold"),
   addGoldLot: (lot: GoldDraft) => request<{ id: number }>("/api/gold/lots", json("POST", lot)),

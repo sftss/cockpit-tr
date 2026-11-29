@@ -415,6 +415,14 @@ def _check(data: dict) -> dict:
         out["cadence"] = data["cadence"]
     if "amount" in data:
         out["amount"] = str(_amount(data["amount"]))
+    if "category_id" in data:
+        category = data["category_id"]
+        if category is not None:
+            try:
+                category = int(category)
+            except (TypeError, ValueError) as exc:
+                raise BudgetError("Catégorie inconnue.") from exc
+        out["category_id"] = category
     if "next_date" in data:
         try:
             out["next_date"] = date.fromisoformat(str(data["next_date"])).isoformat()
@@ -545,6 +553,7 @@ def _view(row: sqlite3.Row, today: date) -> dict:
         "confiance": float(row["confidence"]) if row["confidence"] else None,
         "occurrences": row["occurrences"],
         "confirme_auto": bool(row["auto_confirmed"]),
+        "categorie": row["category_id"],
     }
 
 

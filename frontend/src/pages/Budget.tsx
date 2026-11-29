@@ -3,10 +3,12 @@ import {
   api,
   type Budget,
   type Cadence,
+  type Category,
   type Series,
   type SeriesDraft,
   type SeriesStatus,
 } from "../api";
+import { CategoriesTab, ManageTab, TransactionsTab } from "./BudgetCategories";
 import { Button, Field, Notice, PageTitle, Quiet, Section, inputClass } from "../components/ui";
 import { date, euro, plural, signedEuro, today } from "../format";
 
@@ -20,10 +22,13 @@ const CADENCES: { id: Cadence; label: string }[] = [
 
 const TABS = [
   { id: "recurrents", label: "Récurrents", ready: true },
-  { id: "transactions", label: "Transactions", ready: false },
-  { id: "categories", label: "Catégories", ready: false },
+  { id: "transactions", label: "Transactions", ready: true },
+  { id: "a-categoriser", label: "À catégoriser", ready: true },
+  { id: "categories", label: "Catégories", ready: true },
+  { id: "gerer", label: "Gérer", ready: true },
   { id: "enveloppes", label: "Enveloppes", ready: false },
 ] as const;
+type TabId = (typeof TABS)[number]["id"];
 
 const TIMING: Record<Series["echeance"], string | null> = {
   prevu: null,
@@ -41,6 +46,72 @@ const emptyDraft = (): SeriesDraft => ({
 });
 
 export function BudgetPage() {
+  const [tab, setTab] = useState<TabId>("recurrents");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [pending, setPending] = useState(0);
+
+  const refresh = () => {
+    api.categories().then(setCategories).catch(() => setCategories([]));
+    api
+      .budgetTransactions({ a_categoriser: true })
+      .then((t) => setPending(t.a_categoriser))
+      .catch(() => setPending(0));
+  };
+  useEffect(refresh, []);
+
+  return (
+    <>
+      <PageTitle lead="Tout l'argent qui entre et qui sort : dépenses, revenus, investissement et mouvements internes, par catégorie, et ce qui revient chaque mois.">
+        Budget
+      </PageTitle>
+
+      <nav aria-label="Parties du budget" className="mb-8 flex flex-wrap gap-2 text-sm">
+        {TABS.map((t) =>
+          t.ready ? (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              aria-current={tab === t.id ? "page" : undefined}
+              className={
+                tab === t.id
+                  ? "rounded-md bg-accent px-3 py-1.5 font-medium text-surface"
+                  : "rounded-md border border-line px-3 py-1.5 text-muted hover:text-ink"
+              }
+            >
+              {t.label}
+              {t.id === "a-categoriser" && pending > 0 && (
+                <span className="num ml-2 rounded-full border border-current px-1.5 text-xs">
+                  {pending}
+                </span>
+              )}
+            </button>
+          ) : (
+            <span
+              key={t.id}
+              aria-disabled
+              title="Prochain lot"
+              className="rounded-md border border-line px-3 py-1.5 text-muted opacity-60"
+            >
+              {t.label}
+              <span className="sr-only"> (prochain lot)</span>
+            </span>
+          ),
+        )}
+      </nav>
+
+      {tab === "recurrents" && <RecurringTab categories={categories} />}
+      {tab === "transactions" && <TransactionsTab categories={categories} changed={refresh} />}
+      {tab === "a-categoriser" && (
+        <TransactionsTab categories={categories} changed={refresh} inbox />
+      )}
+      {tab === "categories" && <CategoriesTab />}
+      {tab === "gerer" && <ManageTab categories={categories} changed={refresh} />}
+    </>
+  );
+}
+
+function RecurringTab({ categories }: { categories: Category[] }) {
   const [data, setData] = useState<Budget | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -93,28 +164,10 @@ export function BudgetPage() {
   if (!data) return error ? <Notice tone="error">{error}</Notice> : null;
   return (
     <>
-      <PageTitle lead="Abonnements, factures et revenus qui reviennent à intervalle régulier, tirés de l'export importé ou saisis à la main. Les totaux ne comptent que les récurrents confirmés.">
-        Budget
-      </PageTitle>
-
-      <nav aria-label="Parties du budget" className="mb-8 flex flex-wrap gap-2 text-sm">
-        {TABS.map((tab) => (
-          <span
-            key={tab.id}
-            aria-current={tab.id === "recurrents" ? "page" : undefined}
-            aria-disabled={!tab.ready || undefined}
-            title={tab.ready ? undefined : "Prochain lot"}
-            className={
-              tab.id === "recurrents"
-                ? "rounded-md bg-accent px-3 py-1.5 font-medium text-surface"
-                : "rounded-md border border-line px-3 py-1.5 text-muted opacity-60"
-            }
-          >
-            {tab.label}
-            {!tab.ready && <span className="sr-only"> (prochain lot)</span>}
-          </span>
-        ))}
-      </nav>
+      <p className="mb-6 max-w-[70ch] text-sm text-muted">
+        Abonnements, factures et revenus qui reviennent à intervalle régulier, tirés de l'export
+        importé ou saisis à la main. Les totaux ne comptent que les récurrents confirmés.
+      </p>
 
       {error && (
         <div className="mb-6">
@@ -165,6 +218,7 @@ export function BudgetPage() {
         {editing === "new" && (
           <div className="mb-6">
             <SeriesForm
+              categories={categories}
               initial={emptyDraft()}
               save={(draft) => act(() => api.createSeries(draft))}
               cancel={() => setEditing(null)}
@@ -184,12 +238,14 @@ export function BudgetPage() {
               editing === s.id ? (
                 <li key={s.id} className="border-b border-line py-5">
                   <SeriesForm
+                    categories={categories}
                     initial={{
                       label: s.libelle,
                       direction: s.sens,
                       cadence: s.cadence,
                       amount: String(Math.abs(s.montant)).replace(".", ","),
                       next_date: s.prochaine_date ?? today(),
+                      category_id: s.categorie,
                     }}
                     save={(draft) => act(() => api.updateSeries(s.id, draft))}
                     cancel={() => setEditing(null)}
@@ -381,10 +437,12 @@ function SeriesRow({
 
 function SeriesForm({
   initial,
+  categories,
   save,
   cancel,
 }: {
   initial: SeriesDraft;
+  categories: Category[];
   save: (draft: SeriesDraft) => void;
   cancel: () => void;
 }) {
@@ -449,6 +507,24 @@ function SeriesForm({
             onChange={(e) => setDraft({ ...draft, next_date: e.target.value })}
             className={`${inputClass} num w-full`}
           />
+        </Field>
+        <Field label="Catégorie" hint="Les paiements de ce récurrent la prennent, sauf règle ou choix">
+          <select
+            value={draft.category_id ?? ""}
+            onChange={(e) =>
+              setDraft({ ...draft, category_id: e.target.value ? Number(e.target.value) : null })
+            }
+            className={`${inputClass} w-full`}
+          >
+            <option value="">Aucune</option>
+            {categories
+              .filter((c) => !c.archivee)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nom}
+                </option>
+              ))}
+          </select>
         </Field>
       </div>
       <div className="mt-5 flex flex-wrap gap-3">
