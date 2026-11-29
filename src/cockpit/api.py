@@ -19,6 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import (
     __version__,
     budget,
+    categorize,
     compliance,
     config,
     db,
@@ -113,6 +114,26 @@ class SeriesIn(BaseModel):
     cadence: str | None = None
     amount: str | float | None = None
     next_date: str | None = None
+    category_id: int | None = None
+
+
+class CategoryIn(BaseModel):
+    nom: str | None = None
+    famille: str | None = None
+    parent: int | None = None
+    archivee: bool | None = None
+
+
+class CategoryRuleIn(BaseModel):
+    type: str = "contient"
+    motif: str = ""
+    categorie: int | None = None
+    priorite: int = 0
+
+
+class ChoiceIn(BaseModel):
+    categorie: int | None = None
+    apprendre: bool = False
 
 
 class SeriesStatusIn(BaseModel):
@@ -580,6 +601,96 @@ def create_app(
     def delete_series(series_id: int, c: sqlite3.Connection = Depends(conn)) -> dict:
         series_call(budget.delete, c, series_id)
         return {"deleted": series_id}
+
+    # -- Budget: categories, rules, transactions -----------------------------
+
+    def category_call(action, *args):
+        try:
+            return action(*args)
+        except KeyError as exc:
+            raise HTTPException(404, "Introuvable.") from exc
+        except categorize.CategoryError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/budget/categories")
+    def get_categories(c: sqlite3.Connection = Depends(conn)) -> list[dict]:
+        return categorize.categories(c)
+
+    @app.post("/api/budget/categories", status_code=201)
+    def post_category(body: CategoryIn, c: sqlite3.Connection = Depends(conn)) -> dict:
+        return {"id": category_call(categorize.create_category, c, body.model_dump())}
+
+    @app.put("/api/budget/categories/{category_id}")
+    def put_category(
+        category_id: int, body: CategoryIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        category_call(
+            categorize.update_category, c, category_id, body.model_dump(exclude_unset=True)
+        )
+        return {"id": category_id}
+
+    @app.get("/api/budget/rules")
+    def get_category_rules(c: sqlite3.Connection = Depends(conn)) -> list[dict]:
+        return categorize.rules(c)
+
+    @app.post("/api/budget/rules", status_code=201)
+    def post_category_rule(body: CategoryRuleIn, c: sqlite3.Connection = Depends(conn)) -> dict:
+        return {"id": category_call(categorize.create_rule, c, body.model_dump())}
+
+    @app.post("/api/budget/rules/preview")
+    def post_category_rule_preview(
+        body: CategoryRuleIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        return categorize.preview(c, body.model_dump())
+
+    @app.put("/api/budget/rules/{rule_id}")
+    def put_category_rule(
+        rule_id: int, body: CategoryRuleIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        category_call(categorize.update_rule, c, rule_id, body.model_dump())
+        return {"id": rule_id}
+
+    @app.delete("/api/budget/rules/{rule_id}")
+    def delete_category_rule(rule_id: int, c: sqlite3.Connection = Depends(conn)) -> dict:
+        category_call(categorize.delete_rule, c, rule_id)
+        return {"deleted": rule_id}
+
+    @app.get("/api/budget/transactions")
+    def get_budget_transactions(
+        mois: str | None = None,
+        categorie: int | None = None,
+        famille: str | None = None,
+        q: str | None = None,
+        a_categoriser: bool = False,
+        c: sqlite3.Connection = Depends(conn),
+    ) -> dict:
+        return categorize.transactions(c, mois, categorie, famille, q, a_categoriser)
+
+    @app.put("/api/budget/transactions/{transaction_id}/category")
+    def put_transaction_category(
+        transaction_id: str, body: ChoiceIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        category_call(categorize.set_category, c, transaction_id, body.categorie)
+        learnt = None
+        if body.apprendre and body.categorie is not None:
+            learnt = category_call(categorize.learn, c, transaction_id, body.categorie)
+        return {"id": transaction_id, "regle": learnt}
+
+    @app.post("/api/budget/suggestions/{transaction_id}/accept")
+    def post_accept(transaction_id: str, c: sqlite3.Connection = Depends(conn)) -> dict:
+        category_call(categorize.accept, c, transaction_id)
+        return {"id": transaction_id}
+
+    @app.delete("/api/budget/suggestions/{transaction_id}")
+    def delete_suggestion(transaction_id: str, c: sqlite3.Connection = Depends(conn)) -> dict:
+        category_call(categorize.refuse, c, transaction_id)
+        return {"id": transaction_id}
+
+    @app.get("/api/budget/month")
+    def get_budget_month(mois: str | None = None, c: sqlite3.Connection = Depends(conn)) -> dict:
+        if mois and not (len(mois) == 7 and mois[4] == "-" and mois.replace("-", "").isdigit()):
+            raise HTTPException(400, "Mois attendu au format AAAA-MM.")
+        return categorize.month_view(c, mois)
 
     # -- Physical gold -------------------------------------------------------
 

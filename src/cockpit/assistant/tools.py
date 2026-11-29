@@ -9,9 +9,10 @@ the figures the user sees. Three things are deliberately out of its reach:
 * everything that is a decision of the user: rule values, compliance
   statuses, reasons, prices, the API key.
 
-Writing is limited to three things, all marked as coming from the assistant: a
-note in the decision journal, a proposed target on the roadmap, and the draft
-of an order ticket. A draft is all it can do to a ticket: no tool makes one
+Writing is limited to four things, all marked as coming from the assistant: a
+note in the decision journal, a proposed target on the roadmap, the draft of an
+order ticket, and proposed categories for budget transactions, which wait for
+the user to accept or refuse them. A draft is all it can do to a ticket: no tool makes one
 ready, writes its reason, or says it was executed.
 """
 
@@ -21,7 +22,7 @@ import json
 import sqlite3
 from decimal import Decimal
 
-from .. import budget, compliance, config, journal, roadmap, store, tickets
+from .. import budget, categorize, compliance, config, journal, roadmap, store, tickets
 from ..money import dec
 
 MAX_TRANSACTIONS = 200
@@ -117,6 +118,56 @@ TOOLS: list[dict] = [
             "mensuels des récurrents confirmés et les échéances des 30 prochains jours."
         ),
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "lire_depenses",
+        "description": (
+            "Budget par catégorie pour un mois (dépenses, revenus, investissement, mouvements "
+            "internes) comparé au mois précédent, et les transactions du mois avec leur "
+            "catégorie et la raison de cette catégorie."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "mois": {"type": "string", "description": "Mois AAAA-MM ; le mois en cours sinon."}
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "lire_a_categoriser",
+        "description": (
+            "Transactions sans catégorie (libellé, montant, code commerçant) et la liste des "
+            "catégories existantes. À lire avant de proposer des catégories."
+        ),
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "proposer_categories",
+        "description": (
+            "Propose une catégorie existante pour des transactions sans catégorie. Seulement quand "
+            "l'utilisateur le demande. Les propositions attendent qu'il les accepte ou les refuse "
+            "dans la page Budget ; rien n'est catégorisé directement."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "propositions": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "transaction": {"type": "string", "description": "Identifiant."},
+                            "categorie": {"type": "string", "description": "Nom exact."},
+                        },
+                        "required": ["transaction", "categorie"],
+                        "additionalProperties": False,
+                    },
+                }
+            },
+            "required": ["propositions"],
+            "additionalProperties": False,
+        },
     },
     {
         "name": "lire_cours",
@@ -293,7 +344,7 @@ TOOLS: list[dict] = [
     },
 ]
 
-WRITING = {"ajouter_note_journal", "proposer_cible", "preparer_ticket"}
+WRITING = {"ajouter_note_journal", "proposer_cible", "preparer_ticket", "proposer_categories"}
 
 LABELS = {
     "lire_portefeuille": "Lecture du portefeuille",
@@ -304,6 +355,9 @@ LABELS = {
     "lire_feuille_de_route": "Lecture de la feuille de route",
     "lire_transactions": "Lecture des transactions",
     "lire_budget": "Lecture du budget",
+    "lire_depenses": "Lecture des dépenses par catégorie",
+    "lire_a_categoriser": "Lecture des transactions à catégoriser",
+    "proposer_categories": "Catégories proposées",
     "lire_cours": "Lecture des cours",
     "lire_fiches": "Lecture des fiches du jour",
     "lire_veille": "Lecture de la veille hebdomadaire",
@@ -508,6 +562,50 @@ def _budget(conn: sqlite3.Connection, _: dict) -> dict:
         "rappel": "Montants en euros, négatifs pour une dépense. Les totaux mensuels ne "
         "comptent que les récurrents confirmés et encore actifs ; un récurrent suggéré attend "
         "la décision de l'utilisateur.",
+    }
+
+
+def _spending(conn: sqlite3.Connection, args: dict) -> dict:
+    month = str(args.get("mois") or "") or None
+    if month and not (len(month) == 7 and month[4] == "-" and month.replace("-", "").isdigit()):
+        raise ToolError("Mois attendu au format AAAA-MM.")
+    view = categorize.month_view(conn, month)
+    listed = categorize.transactions(conn, month=view["mois"], limit=MAX_TRANSACTIONS)
+    return {
+        **view,
+        "transactions": [
+            {k: t[k] for k in ("id", "date", "libelle", "montant", "categorie_nom", "origine")}
+            for t in listed["transactions"]
+        ],
+        "rappel": "Montants en euros, négatifs pour une sortie d'argent. Les mouvements internes "
+        "(virements entre comptes, apports) ne sont ni des dépenses ni des revenus.",
+    }
+
+
+def _to_categorise(conn: sqlite3.Connection, _: dict) -> dict:
+    listed = categorize.transactions(conn, uncategorised=True, limit=MAX_TRANSACTIONS)
+    return {
+        "nombre": listed["nombre"],
+        "transactions": [
+            {k: t[k] for k in ("id", "date", "type", "libelle", "mcc", "montant")}
+            for t in listed["transactions"]
+        ],
+        "categories": [
+            {"nom": c["nom"], "famille": c["famille"]}
+            for c in categorize.categories(conn, with_archived=False)
+        ],
+    }
+
+
+def _propose_categories(conn: sqlite3.Connection, args: dict) -> dict:
+    proposals = args.get("propositions")
+    if not isinstance(proposals, list) or not proposals:
+        raise ToolError("Aucune proposition.")
+    result = categorize.suggest(conn, [p for p in proposals if isinstance(p, dict)])
+    return {
+        **result,
+        "rappel": "Ce sont des propositions : l'utilisateur les accepte ou les refuse dans "
+        "Budget, onglet « À catégoriser ».",
     }
 
 
@@ -773,6 +871,9 @@ _RUNNERS = {
     "lire_feuille_de_route": _roadmap,
     "lire_transactions": _transactions,
     "lire_budget": _budget,
+    "lire_depenses": _spending,
+    "lire_a_categoriser": _to_categorise,
+    "proposer_categories": _propose_categories,
     "lire_cours": _prices,
     "lire_fiches": _sheets,
     "lire_veille": _watch,

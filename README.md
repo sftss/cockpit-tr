@@ -168,6 +168,28 @@ Republic.
   virement que vous vous faites depuis une autre banque, lui, peut être détecté
   comme un revenu : ignorez-le.
 
+### Catégories et règles
+
+Chaque mouvement d'argent a une catégorie, rangée dans une famille : dépenses,
+revenus, investissement, mouvements internes (virements entre vos comptes,
+apports ; comptés dans aucun total). La catégorie se décide à la lecture, dans
+cet ordre :
+
+1. votre choix pour cette transaction, jamais écrasé ;
+2. vos règles (« contient », « commence par », « est exactement »), par
+   priorité puis motif le plus long ;
+3. la catégorie du récurrent confirmé auquel la transaction appartient ;
+4. le code commerçant (MCC) d'un paiement par carte ;
+5. le type d'opération (achat de titres : investissement ; dividende :
+   revenus financiers…) ;
+6. sinon, « À catégoriser ».
+
+Changer la catégorie d'une transaction peut créer une règle (« toujours pour ce
+commerçant ») : elle s'applique aussitôt au passé et à l'avenir, sauf aux
+transactions choisies à la main. L'assistant peut proposer des catégories pour
+« À catégoriser » quand vous le lui demandez ; chaque proposition attend votre ✓
+ou votre ×.
+
 ## Règles, Halalitude, feuille de route, or
 
 - **Règles.** Le code connaît des types de règles (ordres manuels par
@@ -209,8 +231,9 @@ d'ordre, journal de décisions.
   les consulte.
 - **Ce qu'il peut écrire.** Une note dans le journal de décisions, une
   proposition de cible sur la feuille de route (statut « idée », sans montant ni
-  cours d'entrée) et, quand vous le lui demandez, le brouillon d'un ticket
-  d'ordre. Les trois sont marqués comme venant de lui. Rien d'autre : ni règle,
+  cours d'entrée), quand vous le lui demandez, le brouillon d'un ticket
+  d'ordre, et des propositions de catégorie pour les transactions du budget,
+  que vous acceptez ou refusez. Les quatre sont marqués comme venant de lui. Rien d'autre : ni règle,
   ni statut, ni motif, et il ne rend aucun ticket « prêt ».
 - **Recherche web.** Un interrupteur dans le chat, éteint par défaut ; les
   sources s'affichent sous la réponse.
