@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-FORBIDDEN_SUFFIXES = {".csv", ".xlsx", ".xls", ".db", ".sqlite", ".sqlite3"}
-FORBIDDEN_NAMES = {".env", "credentials"}
+FORBIDDEN_SUFFIXES = {".csv", ".xlsx", ".xls", ".db", ".sqlite", ".sqlite3", ".pdf"}
+FORBIDDEN_NAMES = {".env", "credentials", "session.txt"}
 
 
 def test_no_data_or_secret_file_is_tracked():
@@ -29,5 +29,7 @@ def test_no_data_or_secret_file_is_tracked():
         or Path(name).name in FORBIDDEN_NAMES
         or Path(name).name.startswith("cookies")
         or Path(name).name.startswith("cockpit-reglages")
+        or "trade-republic" in Path(name).parts
+        or ".pytr" in Path(name).parts
     ]
     assert offenders == [], f"fichiers de données ou secrets suivis par git : {offenders}"
