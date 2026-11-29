@@ -22,7 +22,7 @@ import json
 import sqlite3
 from decimal import Decimal
 
-from .. import budget, categorize, compliance, config, journal, roadmap, store, tickets
+from .. import budget, categorize, compliance, config, envelopes, journal, roadmap, store, tickets
 from ..money import dec
 
 MAX_TRANSACTIONS = 200
@@ -125,6 +125,20 @@ TOOLS: list[dict] = [
             "Budget par catégorie pour un mois (dépenses, revenus, investissement, mouvements "
             "internes) comparé au mois précédent, et les transactions du mois avec leur "
             "catégorie et la raison de cette catégorie."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "mois": {"type": "string", "description": "Mois AAAA-MM ; le mois en cours sinon."}
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "lire_enveloppes",
+        "description": (
+            "Enveloppes du budget pour un mois : plafond de dépense ou objectif d'investissement "
+            "par catégorie, consommé, restant, part du mois écoulée, et dépenses hors enveloppes."
         ),
         "input_schema": {
             "type": "object",
@@ -356,6 +370,7 @@ LABELS = {
     "lire_transactions": "Lecture des transactions",
     "lire_budget": "Lecture du budget",
     "lire_depenses": "Lecture des dépenses par catégorie",
+    "lire_enveloppes": "Lecture des enveloppes",
     "lire_a_categoriser": "Lecture des transactions à catégoriser",
     "proposer_categories": "Catégories proposées",
     "lire_cours": "Lecture des cours",
@@ -579,6 +594,18 @@ def _spending(conn: sqlite3.Connection, args: dict) -> dict:
         ],
         "rappel": "Montants en euros, négatifs pour une sortie d'argent. Les mouvements internes "
         "(virements entre comptes, apports) ne sont ni des dépenses ni des revenus.",
+    }
+
+
+def _envelopes(conn: sqlite3.Connection, args: dict) -> dict:
+    try:
+        view = envelopes.month_view(conn, args.get("mois") or None)
+    except envelopes.EnvelopeError as exc:
+        raise ToolError(str(exc)) from exc
+    return {
+        **view,
+        "rappel": "Dépenses : un plafond, dépassable, rien n'est bloqué. Investissement : un "
+        "objectif. Chaque mois repart de zéro. Décris sans juger ni presser.",
     }
 
 
@@ -872,6 +899,7 @@ _RUNNERS = {
     "lire_transactions": _transactions,
     "lire_budget": _budget,
     "lire_depenses": _spending,
+    "lire_enveloppes": _envelopes,
     "lire_a_categoriser": _to_categorise,
     "proposer_categories": _propose_categories,
     "lire_cours": _prices,
