@@ -334,12 +334,13 @@ function Month({ usage }: { usage: MonthUsage }) {
 }
 
 function KeySetup({ onSaved }: { onSaved: (status: AssistantStatus) => void }) {
+  const [provider, setProvider] = useState<"gemini" | "anthropic">("gemini");
   const [key, setKey] = useState("");
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     try {
       setError(null);
-      onSaved(await api.saveKey(key));
+      onSaved(await api.saveKey(key, provider));
       setKey("");
     } catch (e) {
       setError((e as Error).message);
@@ -347,17 +348,27 @@ function KeySetup({ onSaved }: { onSaved: (status: AssistantStatus) => void }) {
   };
   return (
     <Section
-      title="Enregistrer la clé d'API"
-      note="La clé se crée dans la console Anthropic. Elle est rangée dans le gestionnaire d'identifiants de Windows : ni dans la base, ni dans un fichier, et l'application ne la réaffiche jamais."
+      title="Enregistrer une clé d'API"
+      note="La clé se crée dans Google AI Studio (ou la console Anthropic). Chaque fournisseur a sa propre clé, rangée dans le gestionnaire d'identifiants de Windows : ni dans la base, ni dans un fichier."
     >
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Clé d'API Anthropic">
+        <Field label="Fournisseur">
+          <select
+            value={provider}
+            onChange={(e) => setProvider(e.target.value as "gemini" | "anthropic")}
+            className={inputClass}
+          >
+            <option value="gemini">Google Gemini</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+          </select>
+        </Field>
+        <Field label={provider === "gemini" ? "Clé d'API Gemini" : "Clé d'API Anthropic"}>
           <input
             type="password"
             autoComplete="off"
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            placeholder="sk-ant-…"
+            placeholder={provider === "gemini" ? "AQ.… ou AIza…" : "sk-ant-…"}
             className={`${inputClass} w-96 max-w-full`}
           />
         </Field>
@@ -382,6 +393,8 @@ function Settings({
   onChange: (status: AssistantStatus) => void;
 }) {
   const [budget, setBudget] = useState(String(status.month.budget_eur).replace(".", ","));
+  const [geminiKey, setGeminiKey] = useState("");
+  const [anthropicKey, setAnthropicKey] = useState("");
   const [docs, setDocs] = useState<ContextDocument[]>([]);
   const [editing, setEditing] = useState<{ title: string; content: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -433,25 +446,72 @@ function Settings({
               className={`${inputClass} num w-28 text-right`}
             />
           </Field>
-          {status.configured && (
-            <div className="text-sm">
-              <p className="text-muted">
-                Clé d'API :{" "}
-                {status.key_source === "coffre"
-                  ? "rangée dans le gestionnaire d'identifiants"
-                  : "lue dans la variable d'environnement ANTHROPIC_API_KEY"}
-              </p>
-              {status.key_source === "coffre" && (
+        </div>
+
+        <div className="space-y-4">
+          <h3 className="font-display text-lg">Clés d'API</h3>
+          {(
+            [
+              {
+                id: "gemini" as const,
+                label: "Clé Gemini (Google AI Studio)",
+                placeholder: "AQ.… ou AIza…",
+                value: geminiKey,
+                setValue: setGeminiKey,
+                source: status.keys.gemini,
+              },
+              {
+                id: "anthropic" as const,
+                label: "Clé Anthropic (Claude)",
+                placeholder: "sk-ant-…",
+                value: anthropicKey,
+                setValue: setAnthropicKey,
+                source: status.keys.anthropic,
+              },
+            ] as const
+          ).map((item) => (
+            <div key={item.id} className="flex flex-wrap items-end gap-3">
+              <Field
+                label={item.label}
+                hint={
+                  item.source === "coffre"
+                    ? "Enregistrée dans le coffre"
+                    : item.source === "environnement"
+                      ? "Lue dans l'environnement"
+                      : "Non configurée"
+                }
+              >
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={item.value}
+                  onChange={(e) => item.setValue(e.target.value)}
+                  placeholder={item.placeholder}
+                  className={`${inputClass} w-80 max-w-full`}
+                />
+              </Field>
+              <Button
+                onClick={() =>
+                  act(async () => {
+                    onChange(await api.saveKey(item.value, item.id));
+                    item.setValue("");
+                  })
+                }
+                disabled={!item.value.trim()}
+              >
+                Enregistrer
+              </Button>
+              {item.source === "coffre" && (
                 <button
                   type="button"
-                  onClick={() => act(async () => onChange(await api.deleteKey()))}
-                  className="mt-1 text-loss hover:underline"
+                  onClick={() => act(async () => onChange(await api.deleteKey(item.id)))}
+                  className="pb-2 text-sm text-loss hover:underline"
                 >
-                  Retirer la clé
+                  Retirer
                 </button>
               )}
             </div>
-          )}
+          ))}
         </div>
 
         <div>
