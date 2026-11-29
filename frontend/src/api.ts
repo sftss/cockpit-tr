@@ -495,6 +495,46 @@ export type TRSync = {
   };
 };
 
+export type FiscalYear = {
+  annee: number;
+  declaration: string;
+  provisoire: boolean;
+  releves: { fichier: string; compte: string }[];
+  cases: {
+    case: string;
+    formulaire: string;
+    libelle: string;
+    releve_tr: number | null;
+    cockpit: number | null;
+    ecart: number | null;
+    a_verifier: boolean;
+  }[];
+  ecarts: number;
+  plus_values: {
+    net_cockpit: number;
+    net_sans_frais: number;
+    net_tr: number | null;
+    frais: number;
+    comptes: number;
+  };
+  cessions: {
+    date: string;
+    isin: string;
+    nom: string;
+    quantite: number;
+    prix_cession: number;
+    prix_revient: number;
+    resultat: number;
+  }[];
+  comptes_3916: {
+    compte: string;
+    etablissement: string;
+    adresse: string;
+    obligation: string;
+    numero: string;
+  }[];
+};
+
 export type SnapshotSummary = {
   id: number;
   taken_at: string;
@@ -906,6 +946,10 @@ export const api = {
     request<{ nouveaux: number; documents: TRDocument[] }>("/api/tr/documents", { method: "POST" }),
   trDocuments: () => request<TRDocument[]>("/api/tr/documents"),
   trDocumentUrl: (path: string) => `/api/tr/documents/file?path=${encodeURIComponent(path)}`,
+
+  fiscalYears: () => request<{ annees: number[] }>("/api/fiscal"),
+  fiscalYear: (year: number) => request<FiscalYear>(`/api/fiscal/${year}`),
+  fiscalExcelUrl: (year: number) => `/api/fiscal/${year}/excel`,
 
   gold: () => request<Gold>("/api/gold"),
   addGoldLot: (lot: GoldDraft) => request<{ id: number }>("/api/gold/lots", json("POST", lot)),

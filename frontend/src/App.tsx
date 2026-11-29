@@ -6,6 +6,7 @@ import { Assistant } from "./pages/Assistant";
 import { Closed } from "./pages/Closed";
 import { HalalitudePage } from "./pages/Halalitude";
 import { Data } from "./pages/Data";
+import { FiscalPage } from "./pages/Fiscal";
 import { Home } from "./pages/Home";
 import { Journal } from "./pages/Journal";
 import { Portfolio } from "./pages/Portfolio";
@@ -29,6 +30,7 @@ const PAGES = [
   { id: "journal", label: "Journal" },
   { id: "soldees", label: "Lignes soldées" },
   { id: "frais", label: "Frais et activité" },
+  { id: "fiscal", label: "Fiscal" },
   { id: "donnees", label: "Données" },
 ] as const;
 
@@ -154,6 +156,7 @@ export default function App() {
         {report && shown === "journal" && <Journal />}
         {report && shown === "soldees" && <Closed report={report} />}
         {report && shown === "frais" && <Activity report={report} />}
+        {report && shown === "fiscal" && <FiscalPage />}
         {report && shown === "donnees" && <Data report={report} reload={reload} />}
       </main>
     </div>
