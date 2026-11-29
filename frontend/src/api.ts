@@ -475,6 +475,26 @@ export type ImportReport = {
   tickets: { matched: number[]; ambiguous: number[] };
 };
 
+export type TRStatus = {
+  identifiants: boolean;
+  connecte: boolean;
+  derniere_synchro?: string;
+  positions_lues?: string;
+  documents: number;
+};
+
+export type TRDocument = { chemin: string; nom: string; dossier: string; taille: number };
+
+export type TRSync = {
+  import: ImportReport & { depuis: string; jusqua: string };
+  positions: {
+    compte: string;
+    positions_tr: number;
+    ecarts: { isin: string; nom: string; quantite_tr: number; quantite_cockpit: number }[];
+    especes: { devise: string; montant: number }[];
+  };
+};
+
 export type SnapshotSummary = {
   id: number;
   taken_at: string;
@@ -873,6 +893,19 @@ export const api = {
   matchTicket: (id: number, transactionId: string | null) =>
     request<Ticket>(`/api/tickets/${id}/match`, json("POST", { transaction_id: transactionId })),
   deleteTicket: (id: number) => request(`/api/tickets/${id}`, { method: "DELETE" }),
+
+  trStatus: () => request<TRStatus>("/api/tr"),
+  trSaveCredentials: (phone: string, pin: string) =>
+    request("/api/tr/credentials", json("PUT", { phone, pin })),
+  trForget: () => request("/api/tr/credentials", { method: "DELETE" }),
+  trLogin: () => request<{ code_requis: boolean }>("/api/tr/login", { method: "POST" }),
+  trConfirm: (code: string | null) => request("/api/tr/login/confirm", json("POST", { code })),
+  trLogout: () => request("/api/tr/logout", { method: "POST" }),
+  trSync: () => request<TRSync>("/api/tr/sync", { method: "POST" }),
+  trDownloadDocuments: () =>
+    request<{ nouveaux: number; documents: TRDocument[] }>("/api/tr/documents", { method: "POST" }),
+  trDocuments: () => request<TRDocument[]>("/api/tr/documents"),
+  trDocumentUrl: (path: string) => `/api/tr/documents/file?path=${encodeURIComponent(path)}`,
 
   gold: () => request<Gold>("/api/gold"),
   addGoldLot: (lot: GoldDraft) => request<{ id: number }>("/api/gold/lots", json("POST", lot)),

@@ -8,6 +8,7 @@ dependencies = [
     "anthropic>=1.11.0",
     "fastapi>=0.115",
     "keyring>=25.7.0",
+    "pytr>=0.4.10",
     "uvicorn>=0.32",
 ]
 

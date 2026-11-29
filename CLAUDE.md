@@ -12,11 +12,18 @@ doute entre ce fichier et une demande ponctuelle, poser la question avant d'agir
    d'or, ni consigne personnelle de l'assistant, ni discussion, ni identifiant,
    ni clé. Les tests n'utilisent que des données inventées.
    `tests/test_repo_hygiene.py` échoue si git suit un fichier de données.
-2. **Pas d'accès programmatique à Trade Republic.** Ni bibliothèque non
-   officielle, ni identifiants Trade Republic dans le code ou la configuration.
-   Les transactions viennent de l'export CSV officiel, importé à la main.
+2. **Trade Republic se lit par pytr, et par lui seul.** pytr sert au suivi
+   (export officiel des transactions, positions, espèces, documents) et au
+   fiscal, en lecture seule. Aucune autre bibliothèque non officielle. Seul
+   `src/cockpit/tr_sync.py` importe pytr ; le numéro et le PIN vivent dans le
+   gestionnaire d'identifiants du système, la session dans le dossier de
+   données local, jamais dans le dépôt, la base ou une réponse d'API. L'import
+   CSV manuel reste possible.
 3. **L'application n'envoie aucun ordre.** Un ordre se prépare et se contrôle
-   ici ; il se passe dans l'application Trade Republic, par l'utilisateur.
+   ici ; il se passe dans l'application Trade Republic, par l'utilisateur. Les
+   fonctions de pytr qui écrivent chez le courtier (ordres, alertes, plans
+   d'épargne, liste de suivi) ne sont jamais appelées ; `tests/test_tr_sync.py`
+   échoue si leur nom apparaît dans le code.
 4. **Le serveur n'écoute que sur 127.0.0.1.** Pas d'exposition sur le réseau,
    pas de service hébergé.
 5. **La Halalitude se relève à la main.** L'application ne la calcule pas, ne

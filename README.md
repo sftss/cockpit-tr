@@ -6,12 +6,13 @@ Tableau de bord personnel et **local** pour suivre un portefeuille Trade Republi
 snapshots datés.
 
 L'application tourne sur votre ordinateur et n'écoute que sur `127.0.0.1`. Elle
-ne se connecte pas à Trade Republic, ne demande aucun identifiant et ne passe
-aucun ordre. Elle sort vers Internet pour deux choses :
+ne passe aucun ordre. Elle sort vers Internet pour trois choses :
 
 - **récupérer des cours** : elle envoie des codes ISIN et des symboles, et le
   nom d'un titre quand vous lui demandez de le chercher par nom ; jamais de
   quantités ni de montants ;
+- **Trade Republic**, seulement si vous enregistrez votre numéro et votre PIN :
+  lecture des transactions, des positions et des documents, par pytr ;
 - **l'assistant**, seulement si vous enregistrez une clé d'API : chaque question
   envoie à l'API d'Anthropic les données de portefeuille utiles à la réponse.
 
@@ -29,9 +30,29 @@ aucun ordre. Elle sort vers Internet pour deux choses :
 | Graphiques | Chandeliers, volume, moyennes mobiles et ordres sur la page d'un titre ; carte du portefeuille ; performance comparée ; répartition | fait |
 | V3 | Tickets d'ordre : préparés et contrôlés ici, passés dans l'app Trade Republic | fait |
 
-Pas de connexion programmatique à Trade Republic : son contrat client interdit
-l'accès par un programme qu'il ne fournit pas. Les transactions viennent de
-l'export CSV officiel.
+| Suivi | Synchronisation Trade Republic par pytr (lecture seule) : export officiel, positions, documents | en cours |
+
+**Connexion à Trade Republic.** Elle passe par [pytr](https://github.com/pytr-org/pytr),
+bibliothèque non officielle, et par elle seule. Les conditions de Trade
+Republic n'autorisent pas l'accès par un programme qu'elle ne fournit pas :
+l'utiliser est un choix assumé, à vos risques (session coupée, compte
+suspendu). L'import CSV manuel reste disponible et suffit à tout le reste.
+
+- **Lecture seule.** pytr sait passer des ordres ; l'application n'appelle
+  jamais ces fonctions, et un test échoue si leur nom apparaît dans le code.
+- **Identifiants.** Le numéro et le PIN sont rangés dans le gestionnaire
+  d'identifiants de Windows ; la session dans le dossier de données
+  (`trade-republic/session.txt`). Rien dans le dépôt, la base ou l'API.
+- **Connexion.** Page « Données » → « Se connecter », puis confirmer dans
+  l'application Trade Republic (ou saisir le code d'une application
+  d'authentification).
+- **Synchroniser** demande à Trade Republic son export officiel des
+  transactions depuis une semaine avant la dernière connue (cinq ans au plus la
+  première fois) et le charge comme un CSV importé à la main : mêmes
+  identifiants, aucun doublon. Les positions et les espèces du compte-titres
+  sont lues ensuite, et un écart avec les quantités calculées est listé.
+- **Documents** : avis d'opéré, relevés et documents fiscaux sont téléchargés
+  dans `trade-republic/documents/` du dossier de données.
 
 ## Ce dépôt est public : aucune donnée personnelle ici
 

@@ -9,6 +9,7 @@ import {
 } from "../api";
 import { Button, Notice, PageTitle, Section, TableWrap } from "../components/ui";
 import { amount, date, delayLabel, euro } from "../format";
+import { TradeRepublic } from "./TradeRepublic";
 
 export function Data({ report, reload }: { report: Report | null; reload: () => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -67,6 +68,8 @@ export function Data({ report, reload }: { report: Report | null; reload: () => 
           <Notice tone="error">{error}</Notice>
         </div>
       )}
+
+      <TradeRepublic reload={reload} />
 
       <Section title="Import des transactions">
         <input

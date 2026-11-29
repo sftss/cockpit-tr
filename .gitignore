@@ -14,6 +14,11 @@ exports/
 .env.*
 credentials
 cookies*.txt
+# Session et documents Trade Republic (pytr)
+session.txt
+trade-republic/
+.pytr/
+*.pdf
 # Fichiers de réglages : valeurs des règles et feuille de route
 cockpit-reglages*.json
 
