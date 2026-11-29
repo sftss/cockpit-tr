@@ -4,8 +4,8 @@ Reading goes through the same functions as the screens, so the assistant sees
 the figures the user sees. Three things are deliberately out of its reach:
 
 * physical gold: no tool returns it, by the user's choice;
-* bank details and card payments: the transaction tool leaves out card
-  spending, counterparties, IBANs and payment references;
+* bank details: no tool returns an IBAN or a payment reference. Card
+  payments and the budget are readable, by the user's choice;
 * everything that is a decision of the user: rule values, compliance
   statuses, reasons, prices, the API key.
 
@@ -21,9 +21,8 @@ import json
 import sqlite3
 from decimal import Decimal
 
-from .. import compliance, config, journal, roadmap, store, tickets
+from .. import budget, compliance, config, journal, roadmap, store, tickets
 from ..money import dec
-from ..portfolio import CARD
 
 MAX_TRANSACTIONS = 200
 MAX_PRICE_POINTS = 60
@@ -85,8 +84,9 @@ TOOLS: list[dict] = [
         "name": "lire_transactions",
         "description": (
             "Transactions importées de l'export Trade Republic : achats, ventes, dividendes, "
-            "versements, opérations sur titres. Filtrer autant que possible. Les paiements par "
-            "carte et les coordonnées bancaires n'y figurent pas."
+            "versements, paiements par carte (avec le commerçant), virements (avec le nom du "
+            "bénéficiaire ou de l'émetteur), opérations sur titres. Filtrer autant que possible. "
+            "Les IBAN et références de paiement n'y figurent pas."
         ),
         "input_schema": {
             "type": "object",
@@ -94,7 +94,8 @@ TOOLS: list[dict] = [
                 "isin": {"type": "string", "description": "Code ISIN du titre."},
                 "type": {
                     "type": "string",
-                    "description": "Type exact : BUY, SELL, DIVIDEND, CUSTOMER_INPAYMENT, SPLIT…",
+                    "description": "Type exact : BUY, SELL, DIVIDEND, CUSTOMER_INPAYMENT, "
+                    "CARD_TRANSACTION, TRANSFER_OUT, TRANSFER_INBOUND, SPLIT…",
                 },
                 "depuis": {"type": "string", "description": "Date de début, AAAA-MM-JJ."},
                 "jusqua": {"type": "string", "description": "Date de fin, AAAA-MM-JJ."},
@@ -106,6 +107,16 @@ TOOLS: list[dict] = [
             },
             "additionalProperties": False,
         },
+    },
+    {
+        "name": "lire_budget",
+        "description": (
+            "Budget : abonnements, factures et revenus récurrents (détectés dans les paiements "
+            "par carte et les virements, ou saisis à la main), avec leur cadence, leur montant, "
+            "une éventuelle hausse de prix, leur statut (suggéré, confirmé, ignoré), les totaux "
+            "mensuels des récurrents confirmés et les échéances des 30 prochains jours."
+        ),
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
         "name": "lire_cours",
@@ -292,6 +303,7 @@ LABELS = {
     "lire_halalitude": "Lecture des statuts Halalitude",
     "lire_feuille_de_route": "Lecture de la feuille de route",
     "lire_transactions": "Lecture des transactions",
+    "lire_budget": "Lecture du budget",
     "lire_cours": "Lecture des cours",
     "lire_fiches": "Lecture des fiches du jour",
     "lire_veille": "Lecture de la veille hebdomadaire",
@@ -445,8 +457,8 @@ def _roadmap(conn: sqlite3.Connection, _: dict) -> dict:
 
 
 def _transactions(conn: sqlite3.Connection, args: dict) -> dict:
-    clauses = [f"type NOT IN ({', '.join('?' for _ in CARD)})"]
-    values: list[object] = sorted(CARD)
+    clauses = ["1 = 1"]
+    values: list[object] = []
     for column, key, operator in (
         ("isin", "isin", "="),
         ("type", "type", "="),
@@ -460,7 +472,8 @@ def _transactions(conn: sqlite3.Connection, args: dict) -> dict:
     where = " AND ".join(clauses)
     total = conn.execute(f"SELECT COUNT(*) FROM transactions WHERE {where}", values).fetchone()[0]
     rows = conn.execute(
-        "SELECT date, account_id, type, name, isin, shares, price, amount, fee, tax "
+        "SELECT date, account_id, type, name, isin, shares, price, amount, fee, tax, "
+        "counterparty_name, mcc_code "
         f"FROM transactions WHERE {where} ORDER BY datetime DESC LIMIT ?",
         [*values, limit],
     ).fetchall()
@@ -480,9 +493,21 @@ def _transactions(conn: sqlite3.Connection, args: dict) -> dict:
                 "montant": row["amount"] or None,
                 "frais": row["fee"] or None,
                 "taxe": row["tax"] or None,
+                "contrepartie": row["counterparty_name"] or None,
+                "code_commercant": row["mcc_code"] or None,
             }
             for row in rows
         ],
+    }
+
+
+def _budget(conn: sqlite3.Connection, _: dict) -> dict:
+    data = budget.overview(conn)
+    return {
+        **data,
+        "rappel": "Montants en euros, négatifs pour une dépense. Les totaux mensuels ne "
+        "comptent que les récurrents confirmés et encore actifs ; un récurrent suggéré attend "
+        "la décision de l'utilisateur.",
     }
 
 
@@ -747,6 +772,7 @@ _RUNNERS = {
     "lire_halalitude": _compliance,
     "lire_feuille_de_route": _roadmap,
     "lire_transactions": _transactions,
+    "lire_budget": _budget,
     "lire_cours": _prices,
     "lire_fiches": _sheets,
     "lire_veille": _watch,

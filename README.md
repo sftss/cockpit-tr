@@ -143,6 +143,31 @@ n'indique pas l'ISIN et une recherche par nom peut renvoyer une autre classe
 d'action. Si un titre n'est pas sur la bonne place, son symbole Yahoo se saisit
 au même endroit (par exemple `AI.PA`).
 
+## Budget
+
+La page « Budget » liste les abonnements, factures et revenus qui reviennent à
+intervalle régulier, à partir de l'export importé ; aucune connexion à Trade
+Republic.
+
+- **Détecter** relit les paiements par carte et les virements des 400 derniers
+  jours. Un commerçant payé au moins trois fois, à intervalle régulier (semaine,
+  quinzaine, mois, trimestre, année) et pour un montant stable, devient un
+  récurrent « suggéré ». S'il est très régulier et de montant fixe, il est
+  confirmé automatiquement, avec son indice de confiance. Méthode reprise de
+  [Picsou Finance](https://github.com/Cloeille/picsou-finance), récrite ici.
+- **Hausse de prix** : quand le dernier paiement s'écarte de plus de 5 % d'un
+  montant stable, la ligne affiche l'ancien et le nouveau montant.
+- **Ajouter** saisit un récurrent à la main (un salaire versé ailleurs, un
+  loyer) ; il est confirmé d'office.
+- **✓ / × / corbeille** : confirmer, ignorer (une détection ignorée ne revient
+  jamais), supprimer (une détection supprimée peut revenir).
+- Les totaux mensuels et les échéances à 30 jours ne comptent que les
+  récurrents confirmés. Un récurrent dont deux échéances sont passées sans
+  paiement est marqué « interrompu » et sort des totaux.
+- Les virements entre vos propres comptes (CTO vers PEA) sont écartés. Un
+  virement que vous vous faites depuis une autre banque, lui, peut être détecté
+  comme un revenu : ignorez-le.
+
 ## Règles, Halalitude, feuille de route, or
 
 - **Règles.** Le code connaît des types de règles (ordres manuels par
@@ -178,8 +203,10 @@ d'ordre, journal de décisions.
   dans la page « Assistant ». Elle est rangée dans le gestionnaire
   d'identifiants de Windows ; aucune page ni aucun export ne la réaffiche.
   L'API est facturée à l'usage, séparément d'un abonnement Claude.
-- **Ce que l'assistant ne voit pas.** L'or physique, les paiements par carte et
-  les coordonnées bancaires ne lui sont jamais transmis.
+- **Ce que l'assistant ne voit pas.** L'or physique et les coordonnées
+  bancaires (IBAN, références de paiement) ne lui sont jamais transmis. Il lit
+  les paiements par carte et le budget : ils partent donc vers l'API quand il
+  les consulte.
 - **Ce qu'il peut écrire.** Une note dans le journal de décisions, une
   proposition de cible sur la feuille de route (statut « idée », sans montant ni
   cours d'entrée) et, quand vous le lui demandez, le brouillon d'un ticket

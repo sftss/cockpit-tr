@@ -202,9 +202,12 @@ export type MonthUsage = {
   share_of_budget: number;
 };
 
+export type KeySource = "coffre" | "environnement" | null;
+
 export type AssistantStatus = {
   configured: boolean;
-  key_source: "coffre" | "environnement" | null;
+  key_source: KeySource;
+  keys: { gemini: KeySource; anthropic: KeySource };
   models: { id: string; label: string }[];
   default_model: string;
   month: MonthUsage;
@@ -748,6 +751,61 @@ export type TicketDraft = {
   roadmap_item_id?: number | null;
 };
 
+export type Cadence = "hebdomadaire" | "quinzaine" | "mensuel" | "trimestriel" | "annuel";
+export type SeriesStatus = "suggere" | "confirme" | "ignore";
+export type Direction = "depense" | "revenu";
+
+export type Series = {
+  id: number;
+  libelle: string;
+  sens: Direction;
+  cadence: Cadence;
+  cadence_libelle: string;
+  montant: number;
+  montant_mensuel: number;
+  montant_precedent: number | null;
+  hausse_le: string | null;
+  variable: boolean;
+  montant_min: number | null;
+  montant_max: number | null;
+  dernier_paiement: string | null;
+  prochaine_date: string | null;
+  echeance: "prevu" | "proche" | "en_retard" | "interrompu";
+  statut: SeriesStatus;
+  origine: "detection" | "manuel";
+  confiance: number | null;
+  occurrences: number;
+  confirme_auto: boolean;
+};
+
+export type Budget = {
+  date: string;
+  depenses_mensuelles: number;
+  depenses_actives: number;
+  revenus_mensuels: number;
+  revenus_actifs: number;
+  a_venir_30j: number;
+  echeances_30j: number;
+  echeances: { serie: number; libelle: string; sens: Direction; date: string; montant: number }[];
+  series: Series[];
+  suggestions: number;
+};
+
+export type Detection = Budget & {
+  trouvees: number;
+  creees: number;
+  mises_a_jour: number;
+  confirmees: number;
+};
+
+export type SeriesDraft = {
+  label: string;
+  direction: Direction;
+  cadence: Cadence;
+  amount: string;
+  next_date: string;
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   if (!response.ok) {
@@ -874,6 +932,16 @@ export const api = {
     request<Ticket>(`/api/tickets/${id}/match`, json("POST", { transaction_id: transactionId })),
   deleteTicket: (id: number) => request(`/api/tickets/${id}`, { method: "DELETE" }),
 
+  budget: () => request<Budget>("/api/budget"),
+  detectSeries: () => request<Detection>("/api/budget/detect", { method: "POST" }),
+  createSeries: (draft: SeriesDraft) =>
+    request<{ id: number }>("/api/budget/series", json("POST", draft)),
+  updateSeries: (id: number, draft: Partial<SeriesDraft>) =>
+    request<{ id: number }>(`/api/budget/series/${id}`, json("PUT", draft)),
+  setSeriesStatus: (id: number, status: SeriesStatus) =>
+    request(`/api/budget/series/${id}/status`, json("POST", { status })),
+  deleteSeries: (id: number) => request(`/api/budget/series/${id}`, { method: "DELETE" }),
+
   gold: () => request<Gold>("/api/gold"),
   addGoldLot: (lot: GoldDraft) => request<{ id: number }>("/api/gold/lots", json("POST", lot)),
   updateGoldLot: (id: number, lot: GoldDraft) => request(`/api/gold/lots/${id}`, json("PUT", lot)),
@@ -881,8 +949,13 @@ export const api = {
   refreshGoldPrice: () => request<Gold>("/api/gold/price", { method: "POST" }),
 
   assistantStatus: () => request<AssistantStatus>("/api/assistant/status"),
-  saveKey: (key: string) => request<AssistantStatus>("/api/assistant/key", json("PUT", { key })),
-  deleteKey: () => request<AssistantStatus>("/api/assistant/key", { method: "DELETE" }),
+  saveKey: (key: string, provider?: "gemini" | "anthropic") =>
+    request<AssistantStatus>("/api/assistant/key", json("PUT", { key, provider })),
+  deleteKey: (provider?: "gemini" | "anthropic") =>
+    request<AssistantStatus>(
+      provider ? `/api/assistant/key?provider=${provider}` : "/api/assistant/key",
+      { method: "DELETE" },
+    ),
   saveAssistantSettings: (settings: { model?: string; budget_eur?: string }) =>
     request<AssistantStatus>("/api/assistant/settings", json("PUT", settings)),
   contextDocuments: () => request<ContextDocument[]>("/api/assistant/context"),

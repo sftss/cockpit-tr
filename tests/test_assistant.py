@@ -18,6 +18,9 @@ from tests.conftest import to_csv, tx
 ACME = "XX0000000001"
 CSV = {"content-type": "text/csv"}
 KEY = "sk-ant-" + "x" * 40
+GEMINI_KEY = "AIza" + "y" * 35
+GEMINI_AQ_KEY = "AQ." + "Ab8RN6LLm6h46GZ8" + "z" * 16
+HYDROGEN, NEON = "gemini-4-hydrogen", "gemini-4-neon"
 SONNET, HAIKU = "claude-sonnet-5-5", "claude-haiku-4-5-20251001"
 
 
@@ -39,17 +42,30 @@ class FakeLLM:
 
 
 class MemoryKeyStore:
-    def __init__(self, key=None):
-        self.key = key
+    def __init__(self, key=None, provider="gemini"):
+        self.keys: dict[str, str] = {}
+        if key is not None:
+            self.keys[provider] = key
 
-    def get(self):
-        return self.key
+    @property
+    def key(self):
+        return self.keys.get("gemini") or self.keys.get("anthropic")
 
-    def set(self, key):
-        self.key = key
+    @key.setter
+    def key(self, value):
+        if value is None:
+            self.keys.clear()
+        else:
+            self.keys[keys.infer_provider(value)] = value
 
-    def delete(self):
-        self.key = None
+    def get(self, provider="gemini"):
+        return self.keys.get(provider)
+
+    def set(self, key, provider="gemini"):
+        self.keys[provider] = key
+
+    def delete(self, provider="gemini"):
+        self.keys.pop(provider, None)
 
 
 def text_reply(text, **usage):
@@ -113,7 +129,7 @@ def test_gold_never_reaches_the_assistant(loaded):
     assert "LINGOT-SECRET" not in system
 
 
-def test_transactions_tool_leaves_out_card_payments_and_bank_details(conn):
+def test_transactions_tool_shows_card_payments_but_not_bank_details(conn):
     rows = [
         tx("2025-01-02", "CUSTOMER_INPAYMENT", amount="100.00", counterparty_name="Jean Test",
            counterparty_iban="FR7600000000000000000000000", payment_reference="REF-PRIVEE"),
@@ -126,18 +142,19 @@ def test_transactions_tool_leaves_out_card_payments_and_bank_details(conn):
     tr_csv.import_csv(conn, to_csv(rows))
     output, failed = tools.run(conn, "lire_transactions", {})
     assert failed is False
-    for private in ("Boulangerie", "FR76", "Jean Test", "REF-PRIVEE", "CARD_TRANSACTION"):
+    for private in ("FR76", "REF-PRIVEE"):
         assert private not in output
+    assert "Boulangerie" in output and "Jean Test" in output
     data = json.loads(output)
     assert (data["nombre_total"], [t["type"] for t in data["transactions"]]) == (
-        3,
-        ["SELL", "BUY", "CUSTOMER_INPAYMENT"],
+        4,
+        ["SELL", "CARD_TRANSACTION", "BUY", "CUSTOMER_INPAYMENT"],
     )
 
     only = read(conn, "lire_transactions", isin=ACME.lower(), type="buy", depuis="2025-01-01")
     assert [(t["date"], t["montant"]) for t in only["transactions"]] == [("2025-01-06", "-20.00")]
     assert read(conn, "lire_transactions", limite=1)["affichees"] == 1
-    assert read(conn, "lire_transactions", limite=10_000)["affichees"] == 3  # capped, not refused
+    assert read(conn, "lire_transactions", limite=10_000)["affichees"] == 4  # capped, not refused
 
 
 def test_price_tool_reads_the_local_history(loaded):
@@ -322,6 +339,98 @@ def test_the_real_client_names_what_went_wrong(status, kind):
         assert "web search is not enabled" in str(error.value)
 
 
+def test_gemini_client_streams_text_tools_and_search():
+    import httpx2 as httpx
+
+    from cockpit.assistant.llm import GeminiLLM, RouterLLM
+
+    seen = {}
+    sse = (
+        'data: {"candidates":[{"content":{"parts":[{"text":"Réflexion","thought":true},'
+        '{"text":"Je "}]}}]}\n\n'
+        'data: {"candidates":[{"content":{"parts":[{"text":"lis."},'
+        '{"functionCall":{"id":"call_1","name":"lire_cours","args":{"isin":"' + ACME + '"}},'
+        '"thoughtSignature":"sig123"}]},'
+        '"groundingMetadata":{"webSearchQueries":["acme stock"]},'
+        '"finishReason":"STOP"}],'
+        '"usageMetadata":{"promptTokenCount":120,"cachedContentTokenCount":20,'
+        '"candidatesTokenCount":35}}\n\n'
+    ).encode()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["key"] = request.headers["x-goog-api-key"]
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=sse)
+
+    gemini = GeminiLLM(http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    router = RouterLLM(gemini=gemini, anthropic_llm=FakeLLM())
+    pieces = list(
+        router.stream(
+            api_key=GEMINI_KEY,
+            model=HYDROGEN,
+            system=[{"type": "text", "text": "Consignes."}],
+            messages=[{"role": "user", "content": [{"type": "text", "text": "Cours ?"}]}],
+            tools=[*tools.TOOLS, WEB_SEARCH_TOOL],
+            max_tokens=4096,
+        )
+    )
+    assert pieces[:2] == ["Je ", "lis."]
+    reply = pieces[-1]
+    assert reply.stop_reason == "tool_use"
+    assert reply.content == [
+        {"type": "text", "text": "Je lis."},
+        {"type": "server_tool_use", "name": "web_search", "input": {"query": "acme stock"}},
+        {
+            "type": "tool_use",
+            "id": "call_1",
+            "name": "lire_cours",
+            "input": {"isin": ACME},
+            "thought_signature": "sig123",
+        },
+    ]
+    assert reply.usage == Usage(
+        input_tokens=100,
+        output_tokens=35,
+        cache_read_tokens=20,
+        cache_write_tokens=0,
+        web_searches=1,
+    )
+    assert seen["key"] == GEMINI_KEY
+    assert f"/models/{HYDROGEN}:streamGenerateContent?alt=sse" in seen["url"]
+    assert seen["body"]["tools"][-1] == {"google_search": {}}
+    assert "additionalProperties" not in json.dumps(seen["body"]["tools"][0])
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "kind"),
+    [
+        (401, {"error": {"message": "bad key"}}, "cle"),
+        (403, {"error": {"message": "forbidden"}}, "cle"),
+        (429, {"error": {"message": "quota"}}, "quota"),
+        (400, {"error": {"message": "API_KEY_INVALID"}}, "cle"),
+        (400, {"error": {"message": "invalid schema"}}, "requete"),
+        (503, {"error": {"message": "overloaded"}}, "service"),
+    ],
+)
+def test_gemini_client_maps_errors(status, body, kind):
+    import httpx2 as httpx
+
+    from cockpit.assistant.llm import GeminiLLM
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json=body)
+
+    llm = GeminiLLM(http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    with pytest.raises(LLMError) as error:
+        list(
+            llm.stream(
+                api_key=GEMINI_KEY, model=NEON, system=[], messages=[], tools=[], max_tokens=10
+            )
+        )
+    assert error.value.kind == kind
+
+
 # -- A conversation --------------------------------------------------------------------
 
 
@@ -346,7 +455,7 @@ def test_a_question_goes_through_a_tool_and_comes_back(loaded):
     result = second[2]["content"][0]
     assert result["type"] == "tool_result" and result["tool_use_id"] == "toolu_1"
     assert "Acme" in result["content"] and "is_error" not in result
-    assert llm.calls[0]["api_key"] == KEY and llm.calls[0]["model"] == SONNET
+    assert llm.calls[0]["api_key"] == KEY and llm.calls[0]["model"] == HYDROGEN
     assert WEB_SEARCH_TOOL not in llm.calls[0]["tools"]  # off unless asked
 
     shown = out[-1]["conversation"]
@@ -356,7 +465,7 @@ def test_a_question_goes_through_a_tool_and_comes_back(loaded):
     assert answer["text"] == "Trois lignes ouvertes."
     assert answer["activity"] == [{"label": "Lecture du portefeuille", "writes": False}]
     assert (answer["usage"]["tokens_in"], answer["usage"]["tokens_out"]) == (1860, 60)
-    expected = cost(SONNET, Usage(900, 40)) + cost(SONNET, Usage(60, 20, 900))
+    expected = cost(HYDROGEN, Usage(900, 40)) + cost(HYDROGEN, Usage(60, 20, 900))
     assert answer["usage"]["cost_usd"] == pytest.approx(float(expected), abs=1e-4)
     assert out[-1]["month"]["calls"] == 2 and out[-1]["month"]["budget_eur"] == 10.0
 
@@ -457,14 +566,14 @@ def test_month_usage_against_the_budget(loaded):
     conversation = chat.create(loaded)
     events(loaded, FakeLLM(text_reply("a", input_tokens=1_000_000)), conversation, "x")
     usage = chat.month_usage(loaded)
-    assert (usage["cost_usd"], usage["cost_eur"], usage["share_of_budget"]) == (2.0, None, 0.2)
+    assert (usage["cost_usd"], usage["cost_eur"], usage["share_of_budget"]) == (1.5, None, 0.15)
     # With an exchange rate in the base, the cost is shown in euros.
     loaded.execute(
         "INSERT INTO fx_rates (currency, date, rate) VALUES ('USD', '2026-10-02', '1.25')"
     )
-    assert chat.month_usage(loaded)["cost_eur"] == 1.6
+    assert chat.month_usage(loaded)["cost_eur"] == 1.2
     chat.set_budget(loaded, "4")
-    assert chat.month_usage(loaded)["share_of_budget"] == 0.4
+    assert chat.month_usage(loaded)["share_of_budget"] == 0.3
     with pytest.raises(ValueError):
         chat.set_budget(loaded, 0)
     with pytest.raises(ValueError):
@@ -475,15 +584,28 @@ def test_month_usage_against_the_budget(loaded):
 
 
 def test_key_format_and_where_it_comes_from(monkeypatch):
-    assert keys.check_format(f"  {KEY}\n") == KEY
-    for bad in ("", "sk-ant-court", "pas une clé du tout, vraiment pas", "sk-ant-" + "x y" * 20):
+    assert keys.check_format(f"  {KEY}\n", "anthropic") == KEY
+    assert keys.check_format(f"  {GEMINI_KEY}\n", "gemini") == GEMINI_KEY
+    assert keys.check_format(f"  {GEMINI_AQ_KEY}\n", "gemini") == GEMINI_AQ_KEY
+    for bad in ("", "sk-ant-court", "AIza-court", "AQ.court", "pas une clé", "AQ." + "x y" * 20):
         with pytest.raises(ValueError):
             keys.check_format(bad)
-    monkeypatch.delenv(keys.ENV_VAR, raising=False)
-    assert keys.resolve(MemoryKeyStore()) == (None, None)
-    monkeypatch.setenv(keys.ENV_VAR, "sk-ant-env")
-    assert keys.resolve(MemoryKeyStore()) == ("sk-ant-env", "environnement")
-    assert keys.resolve(MemoryKeyStore(KEY)) == (KEY, "coffre")  # the stored key wins
+    with pytest.raises(ValueError):
+        keys.check_format(KEY, "gemini")
+    with pytest.raises(ValueError):
+        keys.check_format(GEMINI_AQ_KEY, "anthropic")
+    for var in (*keys.ENV_VARS["gemini"], *keys.ENV_VARS["anthropic"]):
+        monkeypatch.delenv(var, raising=False)
+    store = MemoryKeyStore()
+    assert keys.resolve(store, "gemini") == (None, None)
+    monkeypatch.setenv("GEMINI_API_KEY", "AQ.env-key-1234567890")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-env-1234567890")
+    assert keys.resolve(store, "gemini") == ("AQ.env-key-1234567890", "environnement")
+    assert keys.resolve(store, "anthropic") == ("sk-ant-env-1234567890", "environnement")
+    store.set(GEMINI_AQ_KEY, "gemini")
+    store.set(KEY, "anthropic")
+    assert keys.resolve(store, "gemini") == (GEMINI_AQ_KEY, "coffre")
+    assert keys.resolve(store, "anthropic") == (KEY, "coffre")
 
 
 # -- API -------------------------------------------------------------------------------
@@ -491,7 +613,8 @@ def test_key_format_and_where_it_comes_from(monkeypatch):
 
 @pytest.fixture
 def api(tmp_path, sample_csv, monkeypatch):
-    monkeypatch.delenv(keys.ENV_VAR, raising=False)
+    for var in (*keys.ENV_VARS["gemini"], *keys.ENV_VARS["anthropic"]):
+        monkeypatch.delenv(var, raising=False)
     llm, store = FakeLLM(), MemoryKeyStore()
     client = TestClient(create_app(tmp_path / "assistant.db", llm=llm, key_store=store))
     client.post("/api/import/csv", content=sample_csv.encode(), headers=CSV)
@@ -514,7 +637,7 @@ def test_the_key_goes_in_and_never_comes_out(api):
     assert (status["configured"], status["key_source"], status["default_model"]) == (
         False,
         None,
-        SONNET,
+        HYDROGEN,
     )
     assert [m["id"] for m in status["models"]] == list(MODELS)
     conversation = client.post("/api/assistant/conversations", json={}).json()["id"]
