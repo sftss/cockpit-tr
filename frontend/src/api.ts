@@ -478,6 +478,66 @@ export type ImportReport = {
   tickets: { matched: number[]; ambiguous: number[] };
 };
 
+export type TRStatus = {
+  identifiants: boolean;
+  connecte: boolean;
+  derniere_synchro?: string;
+  positions_lues?: string;
+  documents: number;
+};
+
+export type TRDocument = { chemin: string; nom: string; dossier: string; taille: number };
+
+export type TRSync = {
+  import: ImportReport & { depuis: string; jusqua: string };
+  positions: {
+    compte: string;
+    positions_tr: number;
+    ecarts: { isin: string; nom: string; quantite_tr: number; quantite_cockpit: number }[];
+    especes: { devise: string; montant: number }[];
+  };
+};
+
+export type FiscalYear = {
+  annee: number;
+  declaration: string;
+  provisoire: boolean;
+  releves: { fichier: string; compte: string }[];
+  cases: {
+    case: string;
+    formulaire: string;
+    libelle: string;
+    releve_tr: number | null;
+    cockpit: number | null;
+    ecart: number | null;
+    a_verifier: boolean;
+  }[];
+  ecarts: number;
+  plus_values: {
+    net_cockpit: number;
+    net_sans_frais: number;
+    net_tr: number | null;
+    frais: number;
+    comptes: number;
+  };
+  cessions: {
+    date: string;
+    isin: string;
+    nom: string;
+    quantite: number;
+    prix_cession: number;
+    prix_revient: number;
+    resultat: number;
+  }[];
+  comptes_3916: {
+    compte: string;
+    etablissement: string;
+    adresse: string;
+    obligation: string;
+    numero: string;
+  }[];
+};
+
 export type SnapshotSummary = {
   id: number;
   taken_at: string;
@@ -1038,6 +1098,23 @@ export const api = {
     request(`/api/budget/suggestions/${encodeURIComponent(id)}`, { method: "DELETE" }),
   budgetMonth: (mois?: string) =>
     request<BudgetMonth>(`/api/budget/month${mois ? `?mois=${mois}` : ""}`),
+
+  trStatus: () => request<TRStatus>("/api/tr"),
+  trSaveCredentials: (phone: string, pin: string) =>
+    request("/api/tr/credentials", json("PUT", { phone, pin })),
+  trForget: () => request("/api/tr/credentials", { method: "DELETE" }),
+  trLogin: () => request<{ code_requis: boolean }>("/api/tr/login", { method: "POST" }),
+  trConfirm: (code: string | null) => request("/api/tr/login/confirm", json("POST", { code })),
+  trLogout: () => request("/api/tr/logout", { method: "POST" }),
+  trSync: () => request<TRSync>("/api/tr/sync", { method: "POST" }),
+  trDownloadDocuments: () =>
+    request<{ nouveaux: number; documents: TRDocument[] }>("/api/tr/documents", { method: "POST" }),
+  trDocuments: () => request<TRDocument[]>("/api/tr/documents"),
+  trDocumentUrl: (path: string) => `/api/tr/documents/file?path=${encodeURIComponent(path)}`,
+
+  fiscalYears: () => request<{ annees: number[] }>("/api/fiscal"),
+  fiscalYear: (year: number) => request<FiscalYear>(`/api/fiscal/${year}`),
+  fiscalExcelUrl: (year: number) => `/api/fiscal/${year}/excel`,
 
   gold: () => request<Gold>("/api/gold"),
   addGoldLot: (lot: GoldDraft) => request<{ id: number }>("/api/gold/lots", json("POST", lot)),

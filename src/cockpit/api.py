@@ -23,6 +23,7 @@ from . import (
     compliance,
     config,
     db,
+    fiscal,
     gold,
     journal,
     review,
@@ -31,6 +32,7 @@ from . import (
     settings_file,
     store,
     tickets,
+    tr_sync,
 )
 from .assistant import chat, keys
 from .assistant import prompt as assistant_prompt
@@ -87,6 +89,15 @@ class RoadmapIn(BaseModel):
     thesis: str | None = None
     status: str = "idee"
     symbol: str | None = None
+
+
+class TRCredentialsIn(BaseModel):
+    phone: str
+    pin: str
+
+
+class TRCodeIn(BaseModel):
+    code: str | None = None
 
 
 class KeyIn(BaseModel):
@@ -205,11 +216,13 @@ def create_app(
     provider: QuoteProvider | None = None,
     llm: LLM | None = None,
     key_store: keys.KeyStore | None = None,
+    trade_republic: tr_sync.Connection | None = None,
 ) -> FastAPI:
     app = FastAPI(title="Cockpit TR", version=__version__, docs_url=None, redoc_url=None)
     market = market_service.Market(provider or YahooProvider())
     llm = llm or RouterLLM()
     key_store = key_store or keys.SystemKeyStore()
+    tr = trade_republic or tr_sync.Connection()
     market_busy = threading.Lock()  # one refresh at a time, whatever the number of tabs
 
     # The app holds personal financial data: answer only to this machine's own
@@ -750,6 +763,105 @@ def create_app(
     @app.get("/api/assistant/status")
     def get_assistant_status(c: sqlite3.Connection = Depends(conn)) -> dict:
         return assistant_status(c)
+
+    # -- Trade Republic through pytr: reading only ------------------------------
+    # Positions, transactions and documents are read; nothing is ever sent to the
+    # broker. The phone number and PIN go to the system credential manager and
+    # no route returns them.
+
+    def tr_call(action, *args):
+        try:
+            return action(*args)
+        except tr_sync.TRError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/tr")
+    def get_tr(c: sqlite3.Connection = Depends(conn)) -> dict:
+        folder = tr_sync.documents_dir()
+        return {
+            **tr.status(),
+            **tr_sync.recalled(c),
+            "documents": len(tr_sync.list_documents(folder)),
+        }
+
+    @app.put("/api/tr/credentials")
+    def put_tr_credentials(body: TRCredentialsIn) -> dict:
+        tr_call(tr.save_credentials, body.phone, body.pin)
+        return {"identifiants": True}
+
+    @app.delete("/api/tr/credentials")
+    def delete_tr_credentials() -> dict:
+        tr.forget()
+        return {"identifiants": False}
+
+    @app.post("/api/tr/login")
+    def post_tr_login() -> dict:
+        return tr_call(tr.start_login)
+
+    @app.post("/api/tr/login/confirm")
+    def post_tr_login_confirm(body: TRCodeIn) -> dict:
+        tr_call(tr.complete_login, body.code)
+        return {"connecte": True}
+
+    @app.post("/api/tr/logout")
+    def post_tr_logout() -> dict:
+        tr.forget_session()
+        return {"connecte": False}
+
+    @app.post("/api/tr/sync")
+    def post_tr_sync(c: sqlite3.Connection = Depends(conn)) -> dict:
+        imported = tr_call(tr.run, lambda client: tr_sync.sync_transactions(c, client))
+        read = tr_call(tr.run, lambda client: client.positions())
+        return {
+            "import": {**imported, "tickets": tickets.reconcile(c)},
+            "positions": tr_sync.compare_positions(c, read),
+        }
+
+    @app.post("/api/tr/documents")
+    def post_tr_documents(c: sqlite3.Connection = Depends(conn)) -> dict:
+        folder = tr_sync.documents_dir()
+        before = len(tr_sync.list_documents(folder))
+        tr_call(tr.run, lambda client: client.download_documents(folder, None))
+        listed = tr_sync.list_documents(folder)
+        return {"nouveaux": len(listed) - before, "documents": listed}
+
+    @app.get("/api/tr/documents")
+    def get_tr_documents() -> list[dict]:
+        return tr_sync.list_documents(tr_sync.documents_dir())
+
+    @app.get("/api/tr/documents/file")
+    def get_tr_document(path: str) -> FileResponse:
+        try:
+            found = tr_sync.document_path(tr_sync.documents_dir(), path)
+        except KeyError as exc:
+            raise HTTPException(404, "Document introuvable.") from exc
+        return FileResponse(found, media_type="application/pdf")
+
+    # -- Tax return help ------------------------------------------------------
+
+    def fiscal_inputs(c: sqlite3.Connection) -> tuple[list, list]:
+        rows = store.all_transactions(c)
+        return rows, fiscal.read_statements(tr_sync.documents_dir())
+
+    @app.get("/api/fiscal")
+    def get_fiscal(c: sqlite3.Connection = Depends(conn)) -> dict:
+        rows, statements = fiscal_inputs(c)
+        return {"annees": fiscal.years(rows, statements, date.today())}
+
+    @app.get("/api/fiscal/{year}")
+    def get_fiscal_year(year: int, c: sqlite3.Connection = Depends(conn)) -> dict:
+        rows, statements = fiscal_inputs(c)
+        return fiscal.year_view(rows, statements, year, date.today())
+
+    @app.get("/api/fiscal/{year}/excel")
+    def get_fiscal_excel(year: int, c: sqlite3.Connection = Depends(conn)) -> Response:
+        rows, statements = fiscal_inputs(c)
+        content = fiscal.workbook(fiscal.year_view(rows, statements, year, date.today()))
+        return Response(
+            content,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="fiscal-{year}.xlsx"'},
+        )
 
     @app.put("/api/assistant/key")
     def put_key(body: KeyIn, c: sqlite3.Connection = Depends(conn)) -> dict:
