@@ -18,9 +18,12 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import (
     __version__,
+    budget,
+    categorize,
     compliance,
     config,
     db,
+    envelopes,
     fiscal,
     gold,
     journal,
@@ -34,7 +37,7 @@ from . import (
 )
 from .assistant import chat, keys
 from .assistant import prompt as assistant_prompt
-from .assistant.llm import LLM, MODELS, AnthropicLLM
+from .assistant.llm import LLM, MODELS, RouterLLM, provider_of
 from .importers import tr_csv
 from .market import service as market_service
 from .market.provider import ProviderError, QuoteProvider
@@ -100,6 +103,7 @@ class TRCodeIn(BaseModel):
 
 class KeyIn(BaseModel):
     key: str
+    provider: str | None = None
 
 
 class AssistantSettingsIn(BaseModel):
@@ -114,6 +118,43 @@ class ContextIn(BaseModel):
 
 class ConversationIn(BaseModel):
     model: str | None = None
+
+
+class SeriesIn(BaseModel):
+    label: str | None = None
+    direction: str | None = None
+    cadence: str | None = None
+    amount: str | float | None = None
+    next_date: str | None = None
+    category_id: int | None = None
+
+
+class CategoryIn(BaseModel):
+    nom: str | None = None
+    famille: str | None = None
+    parent: int | None = None
+    archivee: bool | None = None
+
+
+class CategoryRuleIn(BaseModel):
+    type: str = "contient"
+    motif: str = ""
+    categorie: int | None = None
+    priorite: int = 0
+
+
+class ChoiceIn(BaseModel):
+    categorie: int | None = None
+    apprendre: bool = False
+
+
+class EnvelopeIn(BaseModel):
+    montant: str | float
+    depuis: str
+
+
+class SeriesStatusIn(BaseModel):
+    status: str
 
 
 class MessageIn(BaseModel):
@@ -185,7 +226,7 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="Cockpit TR", version=__version__, docs_url=None, redoc_url=None)
     market = market_service.Market(provider or YahooProvider())
-    llm = llm or AnthropicLLM()
+    llm = llm or RouterLLM()
     key_store = key_store or keys.SystemKeyStore()
     tr = trade_republic or tr_sync.Connection()
     market_busy = threading.Lock()  # one refresh at a time, whatever the number of tabs
@@ -537,6 +578,173 @@ def create_app(
         ticket_call(tickets.delete, c, ticket_id)
         return {"deleted": ticket_id}
 
+    # -- Budget: recurring payments and incomes -------------------------------
+
+    def series_call(action, *args) -> None:
+        try:
+            action(*args)
+        except KeyError as exc:
+            raise HTTPException(404, "Récurrent introuvable.") from exc
+        except budget.BudgetError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/budget")
+    def get_budget(c: sqlite3.Connection = Depends(conn)) -> dict:
+        return budget.overview(c)
+
+    @app.post("/api/budget/detect")
+    def post_budget_detect(c: sqlite3.Connection = Depends(conn)) -> dict:
+        return {**budget.detect(c), **budget.overview(c)}
+
+    @app.post("/api/budget/series", status_code=201)
+    def post_series(body: SeriesIn, c: sqlite3.Connection = Depends(conn)) -> dict:
+        try:
+            series_id = budget.create(c, body.model_dump(exclude_none=True))
+        except budget.BudgetError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {"id": series_id}
+
+    @app.put("/api/budget/series/{series_id}")
+    def put_series(series_id: int, body: SeriesIn, c: sqlite3.Connection = Depends(conn)) -> dict:
+        series_call(budget.update, c, series_id, body.model_dump(exclude_unset=True))
+        return {"id": series_id}
+
+    @app.post("/api/budget/series/{series_id}/status")
+    def post_series_status(
+        series_id: int, body: SeriesStatusIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        series_call(budget.set_status, c, series_id, body.status)
+        return {"id": series_id, "status": body.status}
+
+    @app.delete("/api/budget/series/{series_id}")
+    def delete_series(series_id: int, c: sqlite3.Connection = Depends(conn)) -> dict:
+        series_call(budget.delete, c, series_id)
+        return {"deleted": series_id}
+
+    # -- Budget: categories, rules, transactions -----------------------------
+
+    def category_call(action, *args):
+        try:
+            return action(*args)
+        except KeyError as exc:
+            raise HTTPException(404, "Introuvable.") from exc
+        except categorize.CategoryError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/budget/categories")
+    def get_categories(c: sqlite3.Connection = Depends(conn)) -> list[dict]:
+        return categorize.categories(c)
+
+    @app.post("/api/budget/categories", status_code=201)
+    def post_category(body: CategoryIn, c: sqlite3.Connection = Depends(conn)) -> dict:
+        return {"id": category_call(categorize.create_category, c, body.model_dump())}
+
+    @app.put("/api/budget/categories/{category_id}")
+    def put_category(
+        category_id: int, body: CategoryIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        category_call(
+            categorize.update_category, c, category_id, body.model_dump(exclude_unset=True)
+        )
+        return {"id": category_id}
+
+    @app.get("/api/budget/rules")
+    def get_category_rules(c: sqlite3.Connection = Depends(conn)) -> list[dict]:
+        return categorize.rules(c)
+
+    @app.post("/api/budget/rules", status_code=201)
+    def post_category_rule(body: CategoryRuleIn, c: sqlite3.Connection = Depends(conn)) -> dict:
+        return {"id": category_call(categorize.create_rule, c, body.model_dump())}
+
+    @app.post("/api/budget/rules/preview")
+    def post_category_rule_preview(
+        body: CategoryRuleIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        return categorize.preview(c, body.model_dump())
+
+    @app.put("/api/budget/rules/{rule_id}")
+    def put_category_rule(
+        rule_id: int, body: CategoryRuleIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        category_call(categorize.update_rule, c, rule_id, body.model_dump())
+        return {"id": rule_id}
+
+    @app.delete("/api/budget/rules/{rule_id}")
+    def delete_category_rule(rule_id: int, c: sqlite3.Connection = Depends(conn)) -> dict:
+        category_call(categorize.delete_rule, c, rule_id)
+        return {"deleted": rule_id}
+
+    @app.get("/api/budget/transactions")
+    def get_budget_transactions(
+        mois: str | None = None,
+        categorie: int | None = None,
+        famille: str | None = None,
+        q: str | None = None,
+        a_categoriser: bool = False,
+        c: sqlite3.Connection = Depends(conn),
+    ) -> dict:
+        return categorize.transactions(c, mois, categorie, famille, q, a_categoriser)
+
+    @app.put("/api/budget/transactions/{transaction_id}/category")
+    def put_transaction_category(
+        transaction_id: str, body: ChoiceIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        category_call(categorize.set_category, c, transaction_id, body.categorie)
+        learnt = None
+        if body.apprendre and body.categorie is not None:
+            learnt = category_call(categorize.learn, c, transaction_id, body.categorie)
+        return {"id": transaction_id, "regle": learnt}
+
+    @app.post("/api/budget/suggestions/{transaction_id}/accept")
+    def post_accept(transaction_id: str, c: sqlite3.Connection = Depends(conn)) -> dict:
+        category_call(categorize.accept, c, transaction_id)
+        return {"id": transaction_id}
+
+    @app.delete("/api/budget/suggestions/{transaction_id}")
+    def delete_suggestion(transaction_id: str, c: sqlite3.Connection = Depends(conn)) -> dict:
+        category_call(categorize.refuse, c, transaction_id)
+        return {"id": transaction_id}
+
+    @app.get("/api/budget/month")
+    def get_budget_month(mois: str | None = None, c: sqlite3.Connection = Depends(conn)) -> dict:
+        if mois and not (len(mois) == 7 and mois[4] == "-" and mois.replace("-", "").isdigit()):
+            raise HTTPException(400, "Mois attendu au format AAAA-MM.")
+        return categorize.month_view(c, mois)
+
+    # -- Budget: envelopes ---------------------------------------------------
+
+    def envelope_call(action, *args):
+        try:
+            return action(*args)
+        except KeyError as exc:
+            raise HTTPException(404, "Enveloppe introuvable.") from exc
+        except envelopes.EnvelopeError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/budget/envelopes")
+    def get_envelopes(mois: str | None = None, c: sqlite3.Connection = Depends(conn)) -> dict:
+        return envelope_call(envelopes.month_view, c, mois)
+
+    @app.get("/api/budget/envelopes/{category_id}/suggestion")
+    def get_envelope_suggestion(
+        category_id: int, mois: str | None = None, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        return envelope_call(envelopes.suggestion, c, category_id, mois)
+
+    @app.put("/api/budget/envelopes/{category_id}")
+    def put_envelope(
+        category_id: int, body: EnvelopeIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        envelope_call(envelopes.set_amount, c, category_id, body.montant, body.depuis)
+        return {"categorie": category_id}
+
+    @app.delete("/api/budget/envelopes/{category_id}")
+    def delete_envelope(
+        category_id: int, depuis: str, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        envelope_call(envelopes.remove, c, category_id, depuis)
+        return {"categorie": category_id}
+
     # -- Physical gold -------------------------------------------------------
 
     @app.get("/api/gold")
@@ -578,12 +786,17 @@ def create_app(
     # -- Assistant -----------------------------------------------------------
 
     def assistant_status(c: sqlite3.Connection) -> dict:
-        _, source = keys.resolve(key_store)
+        key_sources = keys.sources(key_store)
+        default = chat.default_model(c)
+        active_source = key_sources.get(provider_of(default)) or next(
+            (s for s in key_sources.values() if s is not None), None
+        )
         return {
-            "configured": source is not None,
-            "key_source": source,  # where the key is kept; the key itself never leaves
+            "configured": any(s is not None for s in key_sources.values()),
+            "key_source": active_source,  # where the active key is kept; keys never leave
+            "keys": key_sources,
             "models": [{"id": name, "label": spec["label"]} for name, spec in MODELS.items()],
-            "default_model": chat.default_model(c),
+            "default_model": default,
             "month": chat.month_usage(c),
         }
 
@@ -692,8 +905,11 @@ def create_app(
 
     @app.put("/api/assistant/key")
     def put_key(body: KeyIn, c: sqlite3.Connection = Depends(conn)) -> dict:
+        provider = body.provider or keys.infer_provider(body.key)
+        if provider not in keys.PROVIDERS:
+            raise HTTPException(400, "Fournisseur d'API inconnu.")
         try:
-            key_store.set(keys.check_format(body.key))
+            key_store.set(keys.check_format(body.key, provider), provider)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         except keys.KeyStoreError as exc:
@@ -701,8 +917,12 @@ def create_app(
         return assistant_status(c)
 
     @app.delete("/api/assistant/key")
-    def delete_key(c: sqlite3.Connection = Depends(conn)) -> dict:
-        key_store.delete()
+    def delete_key(provider: str | None = None, c: sqlite3.Connection = Depends(conn)) -> dict:
+        if provider is None:
+            for p in keys.PROVIDERS:
+                key_store.delete(p)
+        else:
+            key_store.delete(provider)
         return assistant_status(c)
 
     @app.put("/api/assistant/settings")
@@ -757,11 +977,21 @@ def create_app(
         return {"deleted": conversation_id}
 
     @app.post("/api/assistant/conversations/{conversation_id}/messages")
-    def post_message(conversation_id: int, body: MessageIn) -> StreamingResponse:
+    def post_message(
+        conversation_id: int, body: MessageIn, c: sqlite3.Connection = Depends(conn)
+    ) -> StreamingResponse:
         """Send a message; the answer comes back as a stream of events."""
-        api_key, _ = keys.resolve(key_store)
+        row = c.execute(
+            "SELECT model FROM conversations WHERE id = ?", (conversation_id,)
+        ).fetchone()
+        target_model = (
+            body.model if body.model in MODELS else (row["model"] if row else chat.default_model(c))
+        )
+        provider = provider_of(target_model)
+        api_key, _ = keys.resolve(key_store, provider)
         if not api_key:
-            raise HTTPException(400, "Aucune clé d'API enregistrée.")
+            label = "Gemini" if provider == "gemini" else "Anthropic"
+            raise HTTPException(400, f"Aucune clé d'API {label} enregistrée.")
 
         def events() -> Iterator[str]:
             # The stream outlives the request handler: it needs its own connection.
@@ -851,10 +1081,12 @@ def create_app(
     ) -> dict:
         """Ask the assistant to read the review. Billed like any message to it."""
         kept_review(quarter, c)
-        api_key, _ = keys.resolve(key_store)
-        if not api_key:
-            raise HTTPException(400, "Aucune clé d'API enregistrée.")
         model = body.model if body.model in MODELS else chat.default_model(c)
+        provider = provider_of(model)
+        api_key, _ = keys.resolve(key_store, provider)
+        if not api_key:
+            label = "Gemini" if provider == "gemini" else "Anthropic"
+            raise HTTPException(400, f"Aucune clé d'API {label} enregistrée.")
         try:
             return review.comment(c, llm, api_key, quarter, model)
         except review.CommentaryError as exc:

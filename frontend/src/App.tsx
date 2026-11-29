@@ -3,6 +3,7 @@ import { api, type RefreshOutcome, type Report } from "./api";
 import { Notice } from "./components/ui";
 import { Activity } from "./pages/Activity";
 import { Assistant } from "./pages/Assistant";
+import { BudgetPage } from "./pages/Budget";
 import { Closed } from "./pages/Closed";
 import { HalalitudePage } from "./pages/Halalitude";
 import { Data } from "./pages/Data";
@@ -22,6 +23,7 @@ const PAGES = [
   { id: "portefeuille", label: "Portefeuille" },
   { id: "feuille-de-route", label: "Feuille de route" },
   { id: "tickets", label: "Tickets" },
+  { id: "budget", label: "Budget" },
   { id: "regles", label: "Règles" },
   { id: "halalitude", label: "Halalitude" },
   { id: "veille", label: "Veille" },
@@ -148,6 +150,7 @@ export default function App() {
         )}
         {report && shown === "feuille-de-route" && <Roadmap />}
         {report && shown === "tickets" && <Tickets report={report} />}
+        {report && shown === "budget" && <BudgetPage />}
         {report && shown === "regles" && <Rules />}
         {report && shown === "halalitude" && <HalalitudePage reload={reload} />}
         {report && shown === "veille" && <Watch />}

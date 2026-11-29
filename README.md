@@ -164,6 +164,69 @@ n'indique pas l'ISIN et une recherche par nom peut renvoyer une autre classe
 d'action. Si un titre n'est pas sur la bonne place, son symbole Yahoo se saisit
 au même endroit (par exemple `AI.PA`).
 
+## Budget
+
+La page « Budget » liste les abonnements, factures et revenus qui reviennent à
+intervalle régulier, à partir de l'export importé ; aucune connexion à Trade
+Republic.
+
+- **Détecter** relit les paiements par carte et les virements des 400 derniers
+  jours. Un commerçant payé au moins trois fois, à intervalle régulier (semaine,
+  quinzaine, mois, trimestre, année) et pour un montant stable, devient un
+  récurrent « suggéré ». S'il est très régulier et de montant fixe, il est
+  confirmé automatiquement, avec son indice de confiance. Méthode reprise de
+  [Picsou Finance](https://github.com/Cloeille/picsou-finance), récrite ici.
+- **Hausse de prix** : quand le dernier paiement s'écarte de plus de 5 % d'un
+  montant stable, la ligne affiche l'ancien et le nouveau montant.
+- **Ajouter** saisit un récurrent à la main (un salaire versé ailleurs, un
+  loyer) ; il est confirmé d'office.
+- **✓ / × / corbeille** : confirmer, ignorer (une détection ignorée ne revient
+  jamais), supprimer (une détection supprimée peut revenir).
+- Les totaux mensuels et les échéances à 30 jours ne comptent que les
+  récurrents confirmés. Un récurrent dont deux échéances sont passées sans
+  paiement est marqué « interrompu » et sort des totaux.
+- Les virements entre vos propres comptes (CTO vers PEA) sont écartés. Un
+  virement que vous vous faites depuis une autre banque, lui, peut être détecté
+  comme un revenu : ignorez-le.
+
+### Catégories et règles
+
+Chaque mouvement d'argent a une catégorie, rangée dans une famille : dépenses,
+revenus, investissement, mouvements internes (virements entre vos comptes,
+apports ; comptés dans aucun total). La catégorie se décide à la lecture, dans
+cet ordre :
+
+1. votre choix pour cette transaction, jamais écrasé ;
+2. vos règles (« contient », « commence par », « est exactement »), par
+   priorité puis motif le plus long ;
+3. la catégorie du récurrent confirmé auquel la transaction appartient ;
+4. le code commerçant (MCC) d'un paiement par carte ;
+5. le type d'opération (achat de titres : investissement ; dividende :
+   revenus financiers…) ;
+6. sinon, « À catégoriser ».
+
+Changer la catégorie d'une transaction peut créer une règle (« toujours pour ce
+commerçant ») : elle s'applique aussitôt au passé et à l'avenir, sauf aux
+transactions choisies à la main. L'assistant peut proposer des catégories pour
+« À catégoriser » quand vous le lui demandez ; chaque proposition attend votre ✓
+ou votre ×.
+
+### Enveloppes
+
+Un montant par mois civil et par catégorie : un plafond pour une dépense, un
+objectif pour l'investissement. Le consommé se calcule à partir des transactions
+catégorisées (un remboursement le réduit, une vente de titres réduit
+l'investi). Une enveloppe couvre les sous-catégories de sa catégorie ; une
+catégorie et sa sous-catégorie n'en portent pas chacune une.
+
+- Chaque mois repart de zéro : rien n'est reporté.
+- Changer un montant vaut à partir du mois choisi ; les mois passés gardent le
+  leur.
+- À la création, le montant proposé est la moyenne des trois mois complets
+  précédents.
+- Rien n'est bloqué et rien n'alerte : un dépassement s'affiche comme un fait.
+  Le trait sur la barre marque la part du mois écoulée.
+
 ## Fiscal
 
 La page « Fiscal » aide à remplir la déclaration pour le compte-titres (le PEA
@@ -221,12 +284,15 @@ d'ordre, journal de décisions.
   dans la page « Assistant ». Elle est rangée dans le gestionnaire
   d'identifiants de Windows ; aucune page ni aucun export ne la réaffiche.
   L'API est facturée à l'usage, séparément d'un abonnement Claude.
-- **Ce que l'assistant ne voit pas.** L'or physique, les paiements par carte et
-  les coordonnées bancaires ne lui sont jamais transmis.
+- **Ce que l'assistant ne voit pas.** L'or physique et les coordonnées
+  bancaires (IBAN, références de paiement) ne lui sont jamais transmis. Il lit
+  les paiements par carte et le budget : ils partent donc vers l'API quand il
+  les consulte.
 - **Ce qu'il peut écrire.** Une note dans le journal de décisions, une
   proposition de cible sur la feuille de route (statut « idée », sans montant ni
-  cours d'entrée) et, quand vous le lui demandez, le brouillon d'un ticket
-  d'ordre. Les trois sont marqués comme venant de lui. Rien d'autre : ni règle,
+  cours d'entrée), quand vous le lui demandez, le brouillon d'un ticket
+  d'ordre, et des propositions de catégorie pour les transactions du budget,
+  que vous acceptez ou refusez. Les quatre sont marqués comme venant de lui. Rien d'autre : ni règle,
   ni statut, ni motif, et il ne rend aucun ticket « prêt ».
 - **Recherche web.** Un interrupteur dans le chat, éteint par défaut ; les
   sources s'affichent sous la réponse.

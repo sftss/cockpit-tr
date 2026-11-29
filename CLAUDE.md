@@ -36,10 +36,12 @@ doute entre ce fichier et une demande ponctuelle, poser la question avant d'agir
 7. **La clé d'API vit dans le gestionnaire d'identifiants du système.** Jamais
    dans le dépôt, dans la base, dans un fichier ou dans la réponse d'un point
    d'accès.
-8. **L'assistant ne voit jamais** l'or physique, les paiements par carte ni les
-   coordonnées bancaires. Il n'écrit que trois choses, marquées comme venant de
-   lui : une note au journal, une proposition de cible, et le brouillon d'un
-   ticket quand l'utilisateur le lui demande. Il ne rend aucun ticket « prêt »
+8. **L'assistant ne voit jamais** l'or physique ni les coordonnées bancaires
+   (IBAN, références de paiement). Il lit les paiements par carte et le budget,
+   par choix de l'utilisateur. Il n'écrit que quatre choses, marquées comme venant
+   de lui : une note au journal, une proposition de cible, le brouillon d'un
+   ticket quand l'utilisateur le lui demande, et des propositions de catégorie
+   pour le budget, que l'utilisateur accepte ou refuse. Il ne rend aucun ticket « prêt »
    et n'en écrit pas le motif.
 9. **Ni conseil, ni urgence, ni levier.** Rien dans l'application ne dit
    d'acheter ou de vendre, ne presse d'agir, n'encourage l'effet de levier. Une
