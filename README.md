@@ -164,6 +164,28 @@ n'indique pas l'ISIN et une recherche par nom peut renvoyer une autre classe
 d'action. Si un titre n'est pas sur la bonne place, son symbole Yahoo se saisit
 au même endroit (par exemple `AI.PA`).
 
+## Fiscal
+
+La page « Fiscal » aide à remplir la déclaration pour le compte-titres (le PEA
+n'est pas traité). C'est une aide au remplissage, pas un conseil fiscal : les
+relevés de Trade Republic font foi.
+
+- **Relevés de Trade Republic.** L'IFU (IBAN FR) et le rapport fiscal (IBAN DE),
+  téléchargés par la synchronisation, sont lus en local (pypdf) : chaque case
+  (2DC, 2TR, 2AB, 2CK, 3VG, 3VH…) et son montant. Un relevé par compte : la
+  page additionne les comptes d'une même année.
+- **Calcul du Cockpit**, à partir des transactions : dividendes bruts (montant
+  reçu + retenue), intérêts, crédit d'impôt étranger (retenue plafonnée à
+  15 %), plus et moins-values au prix moyen pondéré. L'écart avec le relevé
+  s'affiche case par case ; au-delà d'un euro, il est signalé.
+- **Frais.** Le Cockpit ajoute les frais d'achat au prix de revient et retire
+  les frais de vente du prix de cession (article 150-0 D du CGI). Les
+  attestations de Trade Republic ne les déduisent pas : le résultat « sans
+  frais » est affiché pour comparer.
+- **Année en cours** : calcul seul, marqué « provisoire ».
+- **3916** : une fiche par compte à l'étranger, numéro à recopier soi-même.
+- **Export Excel** : cases, cessions (2074), 3916 et notes.
+
 ## Règles, Halalitude, feuille de route, or
 
 - **Règles.** Le code connaît des types de règles (ordres manuels par

@@ -21,6 +21,7 @@ from . import (
     compliance,
     config,
     db,
+    fiscal,
     gold,
     journal,
     review,
@@ -662,6 +663,32 @@ def create_app(
         except KeyError as exc:
             raise HTTPException(404, "Document introuvable.") from exc
         return FileResponse(found, media_type="application/pdf")
+
+    # -- Tax return help ------------------------------------------------------
+
+    def fiscal_inputs(c: sqlite3.Connection) -> tuple[list, list]:
+        rows = store.all_transactions(c)
+        return rows, fiscal.read_statements(tr_sync.documents_dir())
+
+    @app.get("/api/fiscal")
+    def get_fiscal(c: sqlite3.Connection = Depends(conn)) -> dict:
+        rows, statements = fiscal_inputs(c)
+        return {"annees": fiscal.years(rows, statements, date.today())}
+
+    @app.get("/api/fiscal/{year}")
+    def get_fiscal_year(year: int, c: sqlite3.Connection = Depends(conn)) -> dict:
+        rows, statements = fiscal_inputs(c)
+        return fiscal.year_view(rows, statements, year, date.today())
+
+    @app.get("/api/fiscal/{year}/excel")
+    def get_fiscal_excel(year: int, c: sqlite3.Connection = Depends(conn)) -> Response:
+        rows, statements = fiscal_inputs(c)
+        content = fiscal.workbook(fiscal.year_view(rows, statements, year, date.today()))
+        return Response(
+            content,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="fiscal-{year}.xlsx"'},
+        )
 
     @app.put("/api/assistant/key")
     def put_key(body: KeyIn, c: sqlite3.Connection = Depends(conn)) -> dict:
