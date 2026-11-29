@@ -23,6 +23,7 @@ from . import (
     compliance,
     config,
     db,
+    envelopes,
     fiscal,
     gold,
     journal,
@@ -145,6 +146,11 @@ class CategoryRuleIn(BaseModel):
 class ChoiceIn(BaseModel):
     categorie: int | None = None
     apprendre: bool = False
+
+
+class EnvelopeIn(BaseModel):
+    montant: str | float
+    depuis: str
 
 
 class SeriesStatusIn(BaseModel):
@@ -704,6 +710,40 @@ def create_app(
         if mois and not (len(mois) == 7 and mois[4] == "-" and mois.replace("-", "").isdigit()):
             raise HTTPException(400, "Mois attendu au format AAAA-MM.")
         return categorize.month_view(c, mois)
+
+    # -- Budget: envelopes ---------------------------------------------------
+
+    def envelope_call(action, *args):
+        try:
+            return action(*args)
+        except KeyError as exc:
+            raise HTTPException(404, "Enveloppe introuvable.") from exc
+        except envelopes.EnvelopeError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/budget/envelopes")
+    def get_envelopes(mois: str | None = None, c: sqlite3.Connection = Depends(conn)) -> dict:
+        return envelope_call(envelopes.month_view, c, mois)
+
+    @app.get("/api/budget/envelopes/{category_id}/suggestion")
+    def get_envelope_suggestion(
+        category_id: int, mois: str | None = None, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        return envelope_call(envelopes.suggestion, c, category_id, mois)
+
+    @app.put("/api/budget/envelopes/{category_id}")
+    def put_envelope(
+        category_id: int, body: EnvelopeIn, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        envelope_call(envelopes.set_amount, c, category_id, body.montant, body.depuis)
+        return {"categorie": category_id}
+
+    @app.delete("/api/budget/envelopes/{category_id}")
+    def delete_envelope(
+        category_id: int, depuis: str, c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        envelope_call(envelopes.remove, c, category_id, depuis)
+        return {"categorie": category_id}
 
     # -- Physical gold -------------------------------------------------------
 

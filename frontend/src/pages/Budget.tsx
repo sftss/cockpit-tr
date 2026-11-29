@@ -9,6 +9,7 @@ import {
   type SeriesStatus,
 } from "../api";
 import { CategoriesTab, ManageTab, TransactionsTab } from "./BudgetCategories";
+import { EnvelopesTab } from "./BudgetEnvelopes";
 import { Button, Field, Notice, PageTitle, Quiet, Section, inputClass } from "../components/ui";
 import { date, euro, plural, signedEuro, today } from "../format";
 
@@ -26,7 +27,7 @@ const TABS = [
   { id: "a-categoriser", label: "À catégoriser", ready: true },
   { id: "categories", label: "Catégories", ready: true },
   { id: "gerer", label: "Gérer", ready: true },
-  { id: "enveloppes", label: "Enveloppes", ready: false },
+  { id: "enveloppes", label: "Enveloppes", ready: true },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -107,6 +108,7 @@ export function BudgetPage() {
       )}
       {tab === "categories" && <CategoriesTab />}
       {tab === "gerer" && <ManageTab categories={categories} changed={refresh} />}
+      {tab === "enveloppes" && <EnvelopesTab />}
     </>
   );
 }

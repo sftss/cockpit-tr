@@ -211,6 +211,22 @@ transactions choisies à la main. L'assistant peut proposer des catégories pour
 « À catégoriser » quand vous le lui demandez ; chaque proposition attend votre ✓
 ou votre ×.
 
+### Enveloppes
+
+Un montant par mois civil et par catégorie : un plafond pour une dépense, un
+objectif pour l'investissement. Le consommé se calcule à partir des transactions
+catégorisées (un remboursement le réduit, une vente de titres réduit
+l'investi). Une enveloppe couvre les sous-catégories de sa catégorie ; une
+catégorie et sa sous-catégorie n'en portent pas chacune une.
+
+- Chaque mois repart de zéro : rien n'est reporté.
+- Changer un montant vaut à partir du mois choisi ; les mois passés gardent le
+  leur.
+- À la création, le montant proposé est la moyenne des trois mois complets
+  précédents.
+- Rien n'est bloqué et rien n'alerte : un dépassement s'affiche comme un fait.
+  Le trait sur la barre marque la part du mois écoulée.
+
 ## Fiscal
 
 La page « Fiscal » aide à remplir la déclaration pour le compte-titres (le PEA

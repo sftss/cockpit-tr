@@ -912,6 +912,29 @@ export type BudgetTransactions = {
   transactions: BudgetTransaction[];
 };
 
+export type Envelope = {
+  categorie: number;
+  nom: string;
+  famille: "depense" | "investissement";
+  montant: number;
+  consomme: number;
+  restant: number;
+  part: number;
+  part_du_mois: number;
+  etat: "dans_le_budget" | "depasse" | "en_cours" | "objectif_atteint";
+  depuis: string;
+};
+
+export type Envelopes = {
+  mois: string;
+  part_du_mois: number;
+  enveloppes: Envelope[];
+  total_plafonds: number;
+  total_consomme: number;
+  depenses_hors_enveloppes: number;
+  sans_enveloppe: { id: number; nom: string; famille: "depense" | "investissement" }[];
+};
+
 export type BudgetMonth = {
   mois: string;
   mois_precedent: string;
@@ -1096,6 +1119,15 @@ export const api = {
     request(`/api/budget/suggestions/${encodeURIComponent(id)}/accept`, { method: "POST" }),
   refuseSuggestion: (id: string) =>
     request(`/api/budget/suggestions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  envelopes: (mois: string) => request<Envelopes>(`/api/budget/envelopes?mois=${mois}`),
+  envelopeSuggestion: (categorie: number, mois: string) =>
+    request<{ montant: number; mois: string[] }>(
+      `/api/budget/envelopes/${categorie}/suggestion?mois=${mois}`,
+    ),
+  setEnvelope: (categorie: number, montant: string, depuis: string) =>
+    request(`/api/budget/envelopes/${categorie}`, json("PUT", { montant, depuis })),
+  removeEnvelope: (categorie: number, depuis: string) =>
+    request(`/api/budget/envelopes/${categorie}?depuis=${depuis}`, { method: "DELETE" }),
   budgetMonth: (mois?: string) =>
     request<BudgetMonth>(`/api/budget/month${mois ? `?mois=${mois}` : ""}`),
 
