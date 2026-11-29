@@ -49,8 +49,10 @@ suspendu). L'import CSV manuel reste disponible et suffit à tout le reste.
 - **Synchroniser** demande à Trade Republic son export officiel des
   transactions depuis une semaine avant la dernière connue (cinq ans au plus la
   première fois) et le charge comme un CSV importé à la main : mêmes
-  identifiants, aucun doublon. Les positions et les espèces du compte-titres
-  sont lues ensuite, et un écart avec les quantités calculées est listé.
+  identifiants, aucun doublon. Les positions de chaque compte-titres (CTO et
+  PEA) et les espèces sont lues ensuite ; un écart avec les quantités calculées
+  est listé compte par compte. Un compte que Trade Republic ne renvoie pas est
+  signalé comme non comparé.
 - **Documents** : avis d'opéré, relevés et documents fiscaux sont téléchargés
   dans `trade-republic/documents/` du dossier de données.
 

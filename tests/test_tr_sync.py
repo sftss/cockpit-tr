@@ -32,14 +32,19 @@ FORBIDDEN = (
     "cancel_savings_plan",
     "add_watchlist",
     "remove_watchlist",
+    "payout",
+    "confirm_payout",
 )
 
 
-def test_no_order_or_write_function_of_pytr_is_named_anywhere():
+def test_no_order_or_write_function_of_pytr_is_called_anywhere():
+    # A call or a reference as an attribute (api.payout, getattr(api, "payout")):
+    # the plain word may appear in prose, e.g. a dividend payout ratio.
     for path in SOURCE.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         for name in FORBIDDEN:
-            assert name not in text, f"{name} apparaît dans {path.relative_to(ROOT)}"
+            pattern = rf"\.{name}\b|[\"']{name}[\"']"
+            assert not re.search(pattern, text), f"{name} apparaît dans {path.relative_to(ROOT)}"
 
 
 def test_pytr_is_imported_by_one_module_only():
@@ -208,11 +213,38 @@ def test_positions_differences_are_listed(conn):
         "cash": [{"currencyId": "EUR", "amount": "48.5"}],
     }
     result = tr_sync.compare_positions(conn, read)
-    assert [(e["isin"], e["quantite_tr"], e["quantite_cockpit"]) for e in result["ecarts"]] == [
+    cto = result["comptes"][0]
+    assert cto["compte"] == "CTO"
+    assert [(e["isin"], e["quantite_tr"], e["quantite_cockpit"]) for e in cto["ecarts"]] == [
         (GLOBEX["symbol"], 1.5, 1.0),
         ("XX0000000009", 3.0, 0.0),
     ]
     assert result["especes"] == [{"devise": "EUR", "montant": 48.5}]
+    assert result["pea_trouve"] is False
+
+
+def test_each_account_is_compared_with_its_own_lines(conn):
+    rows = [
+        *ROWS,
+        tx("2026-02-10", "BUY", account="PEA", **ACME, shares="3", price="10", amount="-30.00"),
+    ]
+    tr_csv.import_csv(conn, to_csv(rows))
+    read = {
+        "comptes": [
+            {"type": "DEFAULT", "positions": [{"isin": ACME["symbol"], "netSize": "2"},
+                                              {"isin": GLOBEX["symbol"], "netSize": "1"}]},
+            {"type": "PEA", "positions": [{"isin": ACME["symbol"], "netSize": "2"}]},
+            {"type": "CRYPTO", "positions": []},
+        ],
+        "cash": [],
+    }  # fmt: skip
+    result = tr_sync.compare_positions(conn, read)
+    by_account = {a["compte"]: a for a in result["comptes"]}
+    assert by_account["CTO"]["ecarts"] == []
+    assert [(e["quantite_tr"], e["quantite_cockpit"]) for e in by_account["PEA"]["ecarts"]] == [
+        (2.0, 3.0)
+    ]
+    assert result["pea_trouve"] is True and result["types_inconnus"] == ["CRYPTO"]
 
 
 # -- Documents ------------------------------------------------------------
@@ -248,7 +280,7 @@ def test_api_never_returns_the_pin(tmp_path, monkeypatch):
     assert api.post("/api/tr/login/confirm", json={}).status_code == 200
     synced = api.post("/api/tr/sync").json()
     assert synced["import"]["inserted"] == 3
-    assert [e["isin"] for e in synced["positions"]["ecarts"]] == [GLOBEX["symbol"]]
+    assert [e["isin"] for e in synced["positions"]["comptes"][0]["ecarts"]] == [GLOBEX["symbol"]]
     assert api.post("/api/tr/documents").json()["nouveaux"] == 1
     status = api.get("/api/tr")
     assert status.json()["connecte"] is True and status.json()["documents"] == 1

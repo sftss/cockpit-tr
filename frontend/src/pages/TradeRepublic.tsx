@@ -265,40 +265,53 @@ function SyncResult({ sync }: { sync: TRSync }) {
           </>
         )}
       </Notice>
-      {positions.ecarts.length === 0 ? (
-        <p className="text-muted">
-          Les {positions.positions_tr} positions du compte-titres lues chez Trade Republic
-          correspondent aux quantités calculées ici.
-        </p>
-      ) : (
-        <>
-          <p>
-            {plural(positions.ecarts.length, "écart", "écarts")} entre Trade Republic et les
-            transactions importées (compte-titres) :
+      {positions.comptes.map((account) =>
+        account.ecarts.length === 0 ? (
+          <p key={account.compte} className="text-muted">
+            {account.libelle} : les {account.positions_tr} positions lues chez Trade Republic
+            correspondent aux quantités calculées ici.
           </p>
-          <TableWrap>
-            <table className="w-full max-w-2xl">
-              <thead>
-                <tr className="border-b border-line text-left text-muted">
-                  <th className="py-2 font-normal">Titre</th>
-                  <th className="py-2 text-right font-normal">Trade Republic</th>
-                  <th className="py-2 text-right font-normal">Cockpit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {positions.ecarts.map((e) => (
-                  <tr key={e.isin} className="border-b border-line">
-                    <td className="py-2">
-                      {e.nom} <span className="text-muted">{e.isin}</span>
-                    </td>
-                    <td className="num py-2 text-right">{quantity(e.quantite_tr)}</td>
-                    <td className="num py-2 text-right">{quantity(e.quantite_cockpit)}</td>
+        ) : (
+          <div key={account.compte}>
+            <p>
+              {account.libelle} :{" "}
+              {plural(account.ecarts.length, "écart", "écarts")} entre Trade Republic et les
+              transactions importées.
+            </p>
+            <TableWrap>
+              <table className="mt-2 w-full max-w-2xl">
+                <thead>
+                  <tr className="border-b border-line text-left text-muted">
+                    <th className="py-2 font-normal">Titre</th>
+                    <th className="py-2 text-right font-normal">Trade Republic</th>
+                    <th className="py-2 text-right font-normal">Cockpit</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
-        </>
+                </thead>
+                <tbody>
+                  {account.ecarts.map((e) => (
+                    <tr key={e.isin} className="border-b border-line">
+                      <td className="py-2">
+                        {e.nom} <span className="text-muted">{e.isin}</span>
+                      </td>
+                      <td className="num py-2 text-right">{quantity(e.quantite_tr)}</td>
+                      <td className="num py-2 text-right">{quantity(e.quantite_cockpit)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          </div>
+        ),
+      )}
+      {!positions.pea_trouve && (
+        <p className="text-muted">
+          Trade Republic n'a pas renvoyé de PEA : ses positions ne sont pas comparées.
+        </p>
+      )}
+      {positions.types_inconnus.length > 0 && (
+        <p className="text-muted">
+          Comptes Trade Republic non suivis ici : {positions.types_inconnus.join(", ")}.
+        </p>
       )}
     </div>
   );
