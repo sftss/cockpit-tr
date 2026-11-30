@@ -904,7 +904,10 @@ def _clean(
         account = (target["account_id"] if target else None) or (
             held_on[0] if len(held_on) == 1 else "CTO"
         )
-    if not conn.execute("SELECT 1 FROM accounts WHERE id = ?", (account,)).fetchone():
+    # An order goes to a securities account; the bank accounts (CIC) never take one.
+    if not conn.execute(
+        "SELECT 1 FROM accounts WHERE id = ? AND kind = 'titres'", (account,)
+    ).fetchone():
         raise TicketError("Compte inconnu.")
 
     order_type = given("order_type") or "marche"

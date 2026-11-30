@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from . import categorize
 from .money import ZERO, cents, dec, money
 from .portfolio import CARD
 
@@ -52,6 +53,8 @@ HORIZON_DAYS = 30
 # TRANSFER_IN / TRANSFER_OUT pairs between the user's own accounts are left out.
 TRANSFER_OUT = "TRANSFER_OUT"
 TRANSFER_INBOUND = "TRANSFER_INBOUND"
+# A direct debit, at the bank (CIC).
+DIRECT_DEBIT = "DIRECT_DEBIT"
 
 CADENCES = {
     "hebdomadaire": 7,
@@ -248,33 +251,28 @@ def analyse(key: str, payments: list[Payment]) -> Candidate | None:
 
 def _payments(conn: sqlite3.Connection, today: date) -> dict[str, list[Payment]]:
     since = (today - timedelta(days=LOOKBACK_DAYS)).isoformat()
-    types = sorted(CARD | {TRANSFER_OUT, TRANSFER_INBOUND})
+    types = sorted(CARD | {TRANSFER_OUT, TRANSFER_INBOUND, DIRECT_DEBIT})
     rows = conn.execute(
         "SELECT transaction_id, date, type, name, counterparty_name, description, amount "
         f"FROM transactions WHERE type IN ({', '.join('?' for _ in types)}) "
         "AND date >= ? AND date <= ? ORDER BY date, transaction_id",
         [*types, since, today.isoformat()],
     ).fetchall()
-    # A transfer out answered the same day by a transfer in of the same amount is
-    # a move between the user's own accounts, not a payment.
-    internal = {
-        (row["date"], cents(dec(row["amount"])))
-        for row in conn.execute(
-            "SELECT date, amount FROM transactions WHERE type = 'TRANSFER_IN' AND date >= ?",
-            (since,),
-        )
-    }
+    # Money moving between the user's own accounts (bank, broker, savings) is not a payment.
+    internal = categorize.internal_ids(conn)
     groups: dict[str, list[Payment]] = {}
     for row in rows:
         amount = dec(row["amount"])
+        if row["transaction_id"] in internal:
+            continue
         if row["type"] in CARD:
             if amount >= 0:
                 continue  # a refund
             label, direction = row["name"], "depense"
-        elif row["type"] == TRANSFER_OUT:
-            if (row["date"], cents(-amount)) in internal:
+        elif row["type"] in (TRANSFER_OUT, DIRECT_DEBIT):
+            if amount >= 0:
                 continue
-            label = row["counterparty_name"] or row["description"] or row["name"]
+            label = row["counterparty_name"] or row["name"] or row["description"]
             direction = "depense"
         else:
             label = row["counterparty_name"] or row["description"] or row["name"]

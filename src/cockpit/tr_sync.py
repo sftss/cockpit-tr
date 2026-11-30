@@ -403,7 +403,9 @@ def _login_message(exc: Exception) -> str:
 
 def export_window(conn: sqlite3.Connection, today: date) -> tuple[date, date]:
     """From a week before the last known transaction, or as far back as the export goes."""
-    last = conn.execute("SELECT MAX(date) FROM transactions").fetchone()[0]
+    last = conn.execute(f"SELECT MAX(date) FROM transactions WHERE {store.SECURITIES}").fetchone()[
+        0
+    ]
     oldest = today - timedelta(days=EXPORT_MAX_DAYS)
     if not last:
         return oldest, today

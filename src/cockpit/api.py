@@ -38,7 +38,7 @@ from . import (
 from .assistant import chat, keys
 from .assistant import prompt as assistant_prompt
 from .assistant.llm import LLM, MODELS, RouterLLM, provider_of
-from .importers import tr_csv
+from .importers import cic_pdf, tr_csv
 from .market import service as market_service
 from .market.provider import ProviderError, QuoteProvider
 from .market.yahoo import YahooProvider
@@ -279,6 +279,16 @@ def create_app(
             raise HTTPException(400, str(exc)) from exc
         # An order placed from a ticket shows up here: match it with its ticket.
         return {**report, "tickets": tickets.reconcile(c)}
+
+    # -- CIC: monthly PDF statements, read from the local data folder ---------
+
+    @app.get("/api/cic")
+    def get_cic(c: sqlite3.Connection = Depends(conn)) -> dict:
+        return {"dossier": str(config.cic_dir()), "releves": cic_pdf.statements(c)}
+
+    @app.post("/api/cic/import")
+    def post_cic_import(c: sqlite3.Connection = Depends(conn)) -> dict:
+        return {**cic_pdf.import_folder(c, config.cic_dir()), "releves": cic_pdf.statements(c)}
 
     @app.put("/api/prices/{isin}")
     def put_price(isin: str, body: PriceIn, c: sqlite3.Connection = Depends(conn)) -> dict:
@@ -681,9 +691,12 @@ def create_app(
         famille: str | None = None,
         q: str | None = None,
         a_categoriser: bool = False,
+        compte: str | None = None,
         c: sqlite3.Connection = Depends(conn),
     ) -> dict:
-        return categorize.transactions(c, mois, categorie, famille, q, a_categoriser)
+        return categorize.transactions(
+            c, mois, categorie, famille, q, a_categoriser, account=compte
+        )
 
     @app.put("/api/budget/transactions/{transaction_id}/category")
     def put_transaction_category(
