@@ -27,6 +27,7 @@ from . import (
     fiscal,
     gold,
     journal,
+    overview,
     review,
     roadmap,
     rules,
@@ -34,6 +35,7 @@ from . import (
     store,
     tickets,
     tr_sync,
+    treasury,
 )
 from .assistant import chat, keys
 from .assistant import prompt as assistant_prompt
@@ -723,6 +725,30 @@ def create_app(
         if mois and not (len(mois) == 7 and mois[4] == "-" and mois.replace("-", "").isdigit()):
             raise HTTPException(400, "Mois attendu au format AAAA-MM.")
         return categorize.month_view(c, mois)
+
+    # -- Budget: overview and cash flow ------------------------------------
+
+    @app.get("/api/budget/overview")
+    def get_overview(periode: str = "12m", c: sqlite3.Connection = Depends(conn)) -> dict:
+        try:
+            return overview.flows(c, periode)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/budget/overview/{category_id}")
+    def get_overview_category(
+        category_id: int, periode: str = "12m", c: sqlite3.Connection = Depends(conn)
+    ) -> dict:
+        try:
+            return overview.category_detail(c, category_id, periode)
+        except KeyError as exc:
+            raise HTTPException(404, "Catégorie inconnue.") from exc
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/budget/treasury")
+    def get_treasury(c: sqlite3.Connection = Depends(conn)) -> dict:
+        return treasury.view(c)
 
     # -- Budget: envelopes ---------------------------------------------------
 

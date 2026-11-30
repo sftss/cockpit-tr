@@ -555,6 +555,69 @@ export type CicStatement = {
 
 export type CicState = { dossier: string; releves: CicStatement[] };
 
+export type FlowNode = {
+  categorie: number | null;
+  nom: string;
+  famille: string;
+  montant: number;
+};
+
+export type Overview = {
+  periode: string;
+  libelle: string;
+  debut: string;
+  fin: string;
+  sources: FlowNode[];
+  emplois: FlowNode[];
+  total: number;
+  revenus: number;
+  depenses: number;
+  investi: number;
+  a_categoriser: number;
+  part_non_depensee: number | null;
+  classement: (FlowNode & { part: number | null })[];
+};
+
+export type CategoryDetail = {
+  categorie: number;
+  nom: string;
+  libelle: string;
+  transactions: { id: string; date: string; libelle: string; compte: string; montant: number }[];
+  mois: { mois: string; montant: number }[];
+};
+
+export type Treasury = {
+  mois: {
+    mois: string;
+    revenus: number;
+    depenses: number;
+    investi: number;
+    a_categoriser: number;
+    net: number;
+    cumul_annee: number | null;
+  }[];
+  cumul_annee: number;
+  comptes: { compte: string; nature: string; date: string; solde: number; source: string }[];
+  patrimoine_net: number;
+  historique: {
+    date: string;
+    banque: number;
+    epargne: number;
+    courtier: number;
+    titres: number;
+    prets: number;
+    total: number;
+  }[];
+  estimation: {
+    date_releve: string;
+    solde_releve: number;
+    echeances: { date: string; libelle: string; montant: number }[];
+    fin_de_mois: string;
+    estimation: number;
+    limites: string[];
+  } | null;
+};
+
 export type SnapshotSummary = {
   id: number;
   taken_at: string;
@@ -1176,6 +1239,12 @@ export const api = {
       deja_presentes: number;
       releves: CicStatement[];
     }>("/api/cic/import", { method: "POST" }),
+
+  overview: (periode: string) =>
+    request<Overview>(`/api/budget/overview?periode=${encodeURIComponent(periode)}`),
+  overviewCategory: (id: number, periode: string) =>
+    request<CategoryDetail>(`/api/budget/overview/${id}?periode=${encodeURIComponent(periode)}`),
+  treasury: () => request<Treasury>("/api/budget/treasury"),
 
   gold: () => request<Gold>("/api/gold"),
   addGoldLot: (lot: GoldDraft) => request<{ id: number }>("/api/gold/lots", json("POST", lot)),

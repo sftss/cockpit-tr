@@ -10,6 +10,8 @@ import {
 } from "../api";
 import { CategoriesTab, ManageTab, TransactionsTab } from "./BudgetCategories";
 import { EnvelopesTab } from "./BudgetEnvelopes";
+import { OverviewTab } from "./BudgetOverview";
+import { TreasuryTab } from "./BudgetTreasury";
 import { Button, Field, Notice, PageTitle, Quiet, Section, inputClass } from "../components/ui";
 import { date, euro, plural, signedEuro, today } from "../format";
 
@@ -22,6 +24,8 @@ const CADENCES: { id: Cadence; label: string }[] = [
 ];
 
 const TABS = [
+  { id: "apercu", label: "Aperçu", ready: true },
+  { id: "tresorerie", label: "Trésorerie", ready: true },
   { id: "recurrents", label: "Récurrents", ready: true },
   { id: "transactions", label: "Transactions", ready: true },
   { id: "a-categoriser", label: "À catégoriser", ready: true },
@@ -47,7 +51,7 @@ const emptyDraft = (): SeriesDraft => ({
 });
 
 export function BudgetPage() {
-  const [tab, setTab] = useState<TabId>("recurrents");
+  const [tab, setTab] = useState<TabId>("apercu");
   const [categories, setCategories] = useState<Category[]>([]);
   const [pending, setPending] = useState(0);
 
@@ -101,6 +105,8 @@ export function BudgetPage() {
         )}
       </nav>
 
+      {tab === "apercu" && <OverviewTab />}
+      {tab === "tresorerie" && <TreasuryTab />}
       {tab === "recurrents" && <RecurringTab categories={categories} />}
       {tab === "transactions" && <TransactionsTab categories={categories} changed={refresh} />}
       {tab === "a-categoriser" && (
