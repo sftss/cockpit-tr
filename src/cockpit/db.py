@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from importlib import resources
 from pathlib import Path
 
@@ -29,19 +30,33 @@ def _migration_files() -> list[tuple[int, str, str]]:
     return sorted(files)
 
 
+# The page sends several requests at once and each opens a connection: only one
+# of them may migrate, the others wait and then find the work done.
+_MIGRATING = threading.Lock()
+
+
 def migrate(conn: sqlite3.Connection) -> None:
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS schema_version ("
-        "version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
-    )
-    applied = {row[0] for row in conn.execute("SELECT version FROM schema_version")}
-    for version, name, sql in _migration_files():
-        if version in applied:
-            continue
-        # executescript commits implicitly; each migration is its own unit.
-        conn.executescript(sql)
+    with _MIGRATING:
         conn.execute(
-            "INSERT INTO schema_version (version, name, applied_at) VALUES (?, ?, datetime('now'))",
-            (version, name),
+            "CREATE TABLE IF NOT EXISTS schema_version ("
+            "version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
         )
         conn.commit()
+        applied = {row[0] for row in conn.execute("SELECT version FROM schema_version")}
+        for version, name, sql in _migration_files():
+            if version in applied:
+                continue
+            # One transaction per migration, its version row included: a migration is
+            # either applied and recorded, or not applied at all.
+            label = name.replace("'", "''")
+            script = (
+                f"BEGIN IMMEDIATE;\n{sql}\n"
+                "INSERT INTO schema_version (version, name, applied_at) "
+                f"VALUES ({int(version)}, '{label}', datetime('now'));\nCOMMIT;"
+            )
+            try:
+                conn.executescript(script)
+            except sqlite3.Error:
+                if conn.in_transaction:
+                    conn.rollback()
+                raise
