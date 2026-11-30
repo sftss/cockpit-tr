@@ -491,9 +491,14 @@ export type TRDocument = { chemin: string; nom: string; dossier: string; taille:
 export type TRSync = {
   import: ImportReport & { depuis: string; jusqua: string };
   positions: {
-    compte: string;
-    positions_tr: number;
-    ecarts: { isin: string; nom: string; quantite_tr: number; quantite_cockpit: number }[];
+    comptes: {
+      compte: string;
+      libelle: string;
+      positions_tr: number;
+      ecarts: { isin: string; nom: string; quantite_tr: number; quantite_cockpit: number }[];
+    }[];
+    types_inconnus: string[];
+    pea_trouve: boolean;
     especes: { devise: string; montant: number }[];
   };
 };

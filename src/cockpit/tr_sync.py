@@ -187,29 +187,62 @@ class PytrClient:
         return reply.content.decode("utf-8-sig")
 
     def positions(self) -> dict:
-        """Positions and cash of the securities account, read once over the websocket."""
+        """Positions of every securities account (CTO, PEA…) and the cash, read once."""
         # A fresh API object per call: pytr keeps its websocket and lock per event loop.
         api = self._new_api()
         if not api.resume_websession():
             raise TRError("Session expirée : se reconnecter.")
 
+        async def answer(subscription_id, seconds: float):
+            async def wait():
+                while True:
+                    received, _, response = await api.recv()
+                    if received == subscription_id:
+                        return response
+
+            return await asyncio.wait_for(wait(), timeout=seconds)
+
         async def read() -> dict:
-            await api.compact_portfolio()
-            await api.cash()
+            # The account pairs list each securities account with its product type
+            # (DEFAULT for the CTO, PEA…), the code the CSV export calls account_type.
+            accounts: list[dict] = []
+            try:
+                pairs = await answer(await api.subscribe({"type": "accountPairs"}), 8)
+                accounts = [
+                    a for a in pairs.get("accounts") or [] if a.get("securitiesAccountNumber")
+                ]
+            except (TimeoutError, AttributeError):
+                accounts = []
+            wanted: dict = {}
+            for account in accounts:
+                subscription_id = await api.subscribe(
+                    {
+                        "type": "compactPortfolioByType",
+                        "secAccNo": account["securitiesAccountNumber"],
+                    }
+                )
+                wanted[subscription_id] = str(account.get("productType") or "DEFAULT")
+            if not wanted:
+                wanted[await api.compact_portfolio()] = "DEFAULT"
+            cash_id = await api.cash()
             found: dict = {}
-            while len(found) < 2:
-                _, subscription, response = await api.recv()
-                if subscription["type"] == "compactPortfolioByType":
-                    found["positions"] = [
+            cash = None
+            while len(found) < len(wanted) or cash is None:
+                received, _, response = await api.recv()
+                if received in wanted:
+                    found[wanted[received]] = [
                         p for c in response.get("categories", []) for p in c.get("positions", [])
                     ]
-                elif subscription["type"] == "cash":
-                    found["cash"] = response
-            return found
+                elif received == cash_id:
+                    cash = response
+            return {
+                "comptes": [{"type": kind, "positions": found[kind]} for kind in found],
+                "cash": cash,
+            }
 
         async def bounded() -> dict:
             try:
-                return await asyncio.wait_for(read(), timeout=30)
+                return await asyncio.wait_for(read(), timeout=40)
             finally:
                 ws = getattr(api, "_ws", None)
                 if ws is not None:
@@ -389,19 +422,7 @@ def sync_transactions(conn: sqlite3.Connection, client: Client, today: date | No
     return {**report, "depuis": start.isoformat(), "jusqua": end.isoformat()}
 
 
-def compare_positions(conn: sqlite3.Connection, read: dict, account: str = "CTO") -> dict:
-    """Quantities held according to Trade Republic, against the ones the imports give."""
-    lines = portfolio.build_lines(store.all_transactions(conn))
-    ours = {
-        isin: line
-        for (acc, isin), line in lines.items()
-        if acc == account and line.shares > SHARE_EPSILON
-    }
-    theirs: dict[str, tuple[Decimal, str]] = {}
-    for position in read.get("positions", []):
-        isin = position.get("isin") or position.get("instrumentId")
-        if isin:
-            theirs[isin] = (dec(str(position.get("netSize", "0"))), str(position.get("name") or ""))
+def _differences(ours: dict, theirs: dict[str, tuple[Decimal, str]]) -> list[dict]:
     rows = []
     for isin in sorted(set(ours) | set(theirs)):
         mine = ours[isin].shares if isin in ours else ZERO
@@ -415,6 +436,47 @@ def compare_positions(conn: sqlite3.Connection, read: dict, account: str = "CTO"
                     "quantite_cockpit": qty(mine),
                 }
             )
+    return rows
+
+
+def compare_positions(conn: sqlite3.Connection, read: dict) -> dict:
+    """Quantities held according to Trade Republic, account by account, against the
+    ones the imports give. A Trade Republic account type the Cockpit does not know
+    is reported, not guessed."""
+    lines = portfolio.build_lines(store.all_transactions(conn))
+    known = {
+        row["tr_account_type"]: (row["id"], row["label"])
+        for row in conn.execute("SELECT id, label, tr_account_type FROM accounts")
+    }
+    accounts = read.get("comptes")
+    if accounts is None:  # a single account, as older readings gave
+        accounts = [{"type": "DEFAULT", "positions": read.get("positions", [])}]
+    out, unknown = [], []
+    for account in accounts:
+        kind = str(account.get("type") or "")
+        if kind not in known:
+            unknown.append(kind)
+            continue
+        account_id, label = known[kind]
+        ours = {
+            isin: line
+            for (acc, isin), line in lines.items()
+            if acc == account_id and line.shares > SHARE_EPSILON
+        }
+        theirs: dict[str, tuple[Decimal, str]] = {}
+        for position in account.get("positions") or []:
+            isin = position.get("isin") or position.get("instrumentId")
+            if isin:
+                size = dec(str(position.get("netSize", "0")))
+                theirs[isin] = (size, str(position.get("name") or ""))
+        out.append(
+            {
+                "compte": account_id,
+                "libelle": label,
+                "positions_tr": len(theirs),
+                "ecarts": _differences(ours, theirs),
+            }
+        )
     cash = [
         {"devise": c.get("currencyId"), "montant": money(dec(str(c.get("amount", "0"))))}
         for c in (read.get("cash") or [])
@@ -422,9 +484,9 @@ def compare_positions(conn: sqlite3.Connection, read: dict, account: str = "CTO"
     ]
     _remember(conn, "positions_lues", datetime.now(UTC).isoformat(timespec="seconds"))
     return {
-        "compte": account,
-        "positions_tr": len(theirs),
-        "ecarts": rows,
+        "comptes": out,
+        "types_inconnus": unknown,
+        "pea_trouve": any(a["compte"] == "PEA" for a in out),
         "especes": cash,
     }
 
