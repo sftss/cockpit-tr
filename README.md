@@ -216,6 +216,25 @@ des **extraits de compte mensuels en PDF** téléchargés depuis l'espace client
   catégoriser » : quelques règles, ou les propositions de l'assistant, les
   rangent une fois pour toutes.
 
+### Aperçu et Trésorerie
+
+- **Aperçu** (ce mois-ci, 12 derniers mois, depuis janvier) : un diagramme de
+  flux, revenus à gauche, dépenses et investissement à droite, chaque bande avec
+  son nom et son montant. « Reste » : ce qui n'a pas été dépensé ; « Pris sur
+  l'épargne » : ce qui a été dépensé en plus des revenus. Puis les dépenses par
+  catégorie (montant et part) ; un clic ouvre la catégorie, ses transactions et
+  ses 12 derniers mois.
+- **Trésorerie** : revenus, dépenses, investi et solde net mois par mois (mêmes
+  totaux que l'onglet Catégories), cumul depuis janvier ; soldes des comptes,
+  chacun avec sa date et sa source (relevé CIC, estimation des espèces Trade
+  Republic, dernière valorisation des titres, reste dû du prêt) ; patrimoine net
+  à chaque relevé CIC.
+- **Estimation de fin de mois** : solde du dernier relevé CIC, plus les
+  échéances confirmées d'ici la fin du mois. Elle dit ce qu'elle ne compte pas
+  (opérations depuis le relevé, dépenses ponctuelles).
+- Les mouvements entre vos comptes ne comptent nulle part. Rien ne juge les
+  dépenses : des chiffres, pas de verdict.
+
 ### Catégories et règles
 
 Chaque mouvement d'argent a une catégorie, rangée dans une famille : dépenses,
