@@ -285,7 +285,12 @@ def set_rule(
     account = (account or "").strip() or None
     if account and not KINDS[kind].get("per_account"):
         raise ValueError("Cette règle ne se règle pas par compte.")
-    if account and not conn.execute("SELECT 1 FROM accounts WHERE id = ?", (account,)).fetchone():
+    if (
+        account
+        and not conn.execute(
+            "SELECT 1 FROM accounts WHERE id = ? AND kind = 'titres'", (account,)
+        ).fetchone()
+    ):
         raise ValueError("Compte inconnu.")
     amount = dec(str(value).replace(",", "."))
     if amount < 0:

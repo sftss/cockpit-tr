@@ -419,7 +419,9 @@ def listing(conn: sqlite3.Connection, today: date | None = None) -> dict:
             "SELECT quarter, generated_at, commentary FROM reviews ORDER BY quarter DESC"
         )
     ]
-    bounds_of_data = conn.execute("SELECT MIN(date), MAX(date) FROM transactions").fetchone()
+    bounds_of_data = conn.execute(
+        f"SELECT MIN(date), MAX(date) FROM transactions WHERE {store.SECURITIES}"
+    ).fetchone()
     quarters: list[str] = []
     if bounds_of_data[0]:
         quarter, oldest = quarter_of(today.isoformat()), quarter_of(bounds_of_data[0])

@@ -538,6 +538,18 @@ export type FiscalYear = {
   }[];
 };
 
+export type CicStatement = {
+  fichier: string;
+  compte: "CIC" | "LIVRET";
+  debut: string | null;
+  fin: string | null;
+  operations: number;
+  etat: "importe" | "refuse";
+  message: string | null;
+};
+
+export type CicState = { dossier: string; releves: CicStatement[] };
+
 export type SnapshotSummary = {
   id: number;
   taken_at: string;
@@ -1104,6 +1116,7 @@ export const api = {
     famille?: string;
     q?: string;
     a_categoriser?: boolean;
+    compte?: string;
   }) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(filters))
@@ -1147,6 +1160,17 @@ export const api = {
   fiscalYears: () => request<{ annees: number[] }>("/api/fiscal"),
   fiscalYear: (year: number) => request<FiscalYear>(`/api/fiscal/${year}`),
   fiscalExcelUrl: (year: number) => `/api/fiscal/${year}/excel`,
+
+  cic: () => request<CicState>("/api/cic"),
+  importCic: () =>
+    request<{
+      lus: number;
+      importes: number;
+      refuses: { fichier: string; raison: string }[];
+      operations_ajoutees: number;
+      deja_presentes: number;
+      releves: CicStatement[];
+    }>("/api/cic/import", { method: "POST" }),
 
   gold: () => request<Gold>("/api/gold"),
   addGoldLot: (lot: GoldDraft) => request<{ id: number }>("/api/gold/lots", json("POST", lot)),

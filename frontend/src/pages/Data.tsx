@@ -9,6 +9,7 @@ import {
 } from "../api";
 import { Button, Notice, PageTitle, Section, TableWrap } from "../components/ui";
 import { amount, date, delayLabel, euro } from "../format";
+import { CicImport } from "./CicImport";
 import { TradeRepublic } from "./TradeRepublic";
 
 export function Data({ report, reload }: { report: Report | null; reload: () => void }) {
@@ -70,6 +71,8 @@ export function Data({ report, reload }: { report: Report | null; reload: () => 
       )}
 
       <TradeRepublic reload={reload} />
+
+      <CicImport reload={reload} />
 
       <Section title="Import des transactions">
         <input

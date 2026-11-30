@@ -280,20 +280,54 @@ def _label(row: sqlite3.Row) -> str:
     return (row["name"] or row["counterparty_name"] or row["description"] or "").strip()
 
 
-def _internal_pairs(rows: list[sqlite3.Row]) -> set[str]:
-    """Transfers out answered the same day by a transfer in of the same amount."""
-    ins = defaultdict(list)
+INTERNAL_WINDOW_DAYS = 3
+INFLOWS = {"TRANSFER_IN", "TRANSFER_INBOUND", "CUSTOMER_INPAYMENT"}
+
+
+def _is_outflow_to_self(row) -> bool:
+    if dec(row["amount"]) >= 0:
+        return False
+    if row["type"] == "TRANSFER_OUT":
+        return True
+    # A card top-up of the broker account, paid from the bank.
+    return row["type"] in CARD and "trade republic" in normalise(row["name"])
+
+
+def _internal_pairs(rows) -> set[str]:
+    """Money leaving one of the user's accounts and arriving on another: same
+    amount (the arrival before or after the top-up fee), within three days."""
+    arrivals = defaultdict(list)
     for row in rows:
-        if row["type"] == "TRANSFER_IN":
-            ins[(row["date"], cents(dec(row["amount"])))].append(row["transaction_id"])
-    out = set()
-    for row in rows:
-        if row["type"] == "TRANSFER_OUT":
-            twins = ins.get((row["date"], cents(-dec(row["amount"]))))
-            if twins:
-                out.add(row["transaction_id"])
-                out.add(twins.pop())
-    return out
+        if row["type"] in INFLOWS and dec(row["amount"]) > 0:
+            gross = cents(dec(row["amount"]))
+            net = cents(gross + dec(row["fee"]))  # the fee is exported negative
+            for value in {gross, net}:
+                arrivals[value].append(row)
+    paired: set[str] = set()
+    for row in sorted(rows, key=lambda r: (r["date"], r["transaction_id"])):
+        if not _is_outflow_to_self(row) or row["transaction_id"] in paired:
+            continue
+        day = date.fromisoformat(row["date"])
+        candidates = [
+            other
+            for other in arrivals.get(cents(-dec(row["amount"])), [])
+            if other["account_id"] != row["account_id"]
+            and other["transaction_id"] not in paired
+            and -1 <= (date.fromisoformat(other["date"]) - day).days <= INTERNAL_WINDOW_DAYS
+        ]
+        if candidates:
+            twin = min(candidates, key=lambda o: abs((date.fromisoformat(o["date"]) - day).days))
+            paired |= {row["transaction_id"], twin["transaction_id"]}
+    return paired
+
+
+def internal_ids(conn: sqlite3.Connection) -> set[str]:
+    """Transactions that only move money between the user's own accounts."""
+    return _internal_pairs(
+        conn.execute(
+            "SELECT transaction_id, date, account_id, type, name, amount, fee FROM transactions"
+        ).fetchall()
+    )
 
 
 def entries(conn: sqlite3.Connection) -> list[Entry]:
@@ -371,6 +405,10 @@ def entries(conn: sqlite3.Connection) -> list[Entry]:
                 key = "apports"
             elif kind in ("TAX_OPTIMIZATION", "PEA_MARKETING"):
                 key = "autres_revenus"
+            elif kind == "ATM_WITHDRAWAL":
+                key = "retraits"
+            elif kind == "BANK_FEE":
+                key = "frais"
             if key:
                 category, origin = builtin.get(key), "type"
         out.append(
@@ -419,6 +457,7 @@ def transactions(
     query: str | None = None,
     uncategorised: bool = False,
     limit: int = 500,
+    account: str | None = None,
 ) -> dict:
     names = {c["id"]: c for c in categories(conn)}
     selected = []
@@ -428,6 +467,8 @@ def transactions(
         if entry.category_id is None:
             pending += 1
         if month and not entry.day.startswith(month):
+            continue
+        if account and entry.account != account:
             continue
         if uncategorised and entry.category_id is not None:
             continue

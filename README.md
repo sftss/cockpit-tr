@@ -189,6 +189,31 @@ Republic.
   virement que vous vous faites depuis une autre banque, lui, peut être détecté
   comme un revenu : ignorez-le.
 
+### Compte bancaire principal (CIC)
+
+Le budget couvre aussi le compte courant et le Livret Jeune du CIC, à partir
+des **extraits de compte mensuels en PDF** téléchargés depuis l'espace client
+(le CIC ne propose pas d'export de fichier ; aucune connexion au site).
+
+- Déposer les PDF dans le dossier `import-cic` du dossier de données, puis
+  page « Données » → « Importer les extraits CIC ».
+- Chaque relevé est contrôlé : solde de début + crédits − débits = solde de
+  fin, au centime. Sinon il est refusé en entier et signalé. Un même PDF peut
+  contenir le compte courant et le livret : ils sont lus séparément.
+- Débit ou crédit se lit à la colonne du montant ; le commerçant d'un paiement
+  CB vient de sa seconde ligne. Le CIC regroupe les petits paiements chez un même
+  commerçant : la ligne groupée est importée telle quelle.
+- Les recharges de Trade Republic par carte depuis le CIC, et les virements
+  entre vos comptes, sont rapprochés (même montant, à trois jours près) et
+  classés en mouvements internes.
+- Les soldes du livret et du prêt imprimés en fin de relevé sont gardés pour la
+  trésorerie.
+- Les comptes CIC ne nourrissent que le budget : le portefeuille, les règles, les
+  tickets d'ordre, la revue et le fiscal ne lisent que le CTO et le PEA.
+- Sans code commerçant, la plupart des opérations CIC arrivent « à
+  catégoriser » : quelques règles, ou les propositions de l'assistant, les
+  rangent une fois pour toutes.
+
 ### Catégories et règles
 
 Chaque mouvement d'argent a une catégorie, rangée dans une famille : dépenses,

@@ -44,7 +44,12 @@ def _clean(conn: sqlite3.Connection, data: dict) -> dict:
     if status not in STATUSES:
         raise ValueError("Statut inconnu.")
     account = _text(data.get("account"))
-    if account and not conn.execute("SELECT 1 FROM accounts WHERE id = ?", (account,)).fetchone():
+    if (
+        account
+        and not conn.execute(
+            "SELECT 1 FROM accounts WHERE id = ? AND kind = 'titres'", (account,)
+        ).fetchone()
+    ):
         raise ValueError("Compte inconnu.")
     isin = _text(data.get("isin"))
     return {

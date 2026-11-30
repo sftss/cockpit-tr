@@ -85,6 +85,7 @@ export function TransactionsTab({
   const [month, setMonth] = useState(thisMonth());
   const [category, setCategory] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  const [account, setAccount] = useState("");
   const [data, setData] = useState<BudgetTransactions | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -95,7 +96,12 @@ export function TransactionsTab({
       .budgetTransactions(
         inbox
           ? { a_categoriser: true }
-          : { mois: month, categorie: category ?? undefined, q: query.trim() || undefined },
+          : {
+              mois: month,
+              categorie: category ?? undefined,
+              q: query.trim() || undefined,
+              compte: account || undefined,
+            },
       )
       .then((d) => {
         setData(d);
@@ -104,7 +110,7 @@ export function TransactionsTab({
       .catch((e: Error) => setError(e.message));
   useEffect(() => {
     load();
-  }, [month, category, query, inbox]);
+  }, [month, category, query, account, inbox]);
 
   const act = async (action: () => Promise<string | null>) => {
     try {
@@ -151,6 +157,19 @@ export function TransactionsTab({
               label="Filtrer par catégorie"
               empty="Toutes"
             />
+          </Field>
+          <Field label="Compte">
+            <select
+              value={account}
+              onChange={(e) => setAccount(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Tous</option>
+              <option value="CIC">CIC compte courant</option>
+              <option value="LIVRET">CIC Livret Jeune</option>
+              <option value="CTO">Trade Republic, compte-titres</option>
+              <option value="PEA">Trade Republic, PEA</option>
+            </select>
           </Field>
           <Field label="Recherche">
             <input

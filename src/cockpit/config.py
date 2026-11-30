@@ -32,6 +32,13 @@ def db_path() -> Path:
     return data_dir() / "cockpit.db"
 
 
+def cic_dir() -> Path:
+    """Where the user drops the CIC monthly statements (PDF)."""
+    path = data_dir() / "import-cic"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def frontend_dir() -> Path | None:
     """Built frontend, if present (``frontend/dist`` at the repository root)."""
     override = os.environ.get("COCKPIT_FRONTEND_DIR")

@@ -13,9 +13,14 @@ from pathlib import Path
 from . import allocation, bilan, compliance, performance, portfolio, valuation, veille
 from .money import ZERO, dec, money, ratio
 
+# The securities accounts (CTO, PEA). Bank accounts (CIC) feed the budget only:
+# the portfolio, the rules, the reviews and the tax pages never see them.
+SECURITIES = "account_id IN (SELECT id FROM accounts WHERE kind = 'titres')"
+
 
 def all_transactions(conn: sqlite3.Connection) -> list[sqlite3.Row]:
-    return conn.execute("SELECT * FROM transactions").fetchall()
+    """Transactions of the securities accounts only."""
+    return conn.execute(f"SELECT * FROM transactions WHERE {SECURITIES}").fetchall()
 
 
 def latest_prices(conn: sqlite3.Connection) -> dict[str, dict]:
@@ -95,7 +100,9 @@ def value_history(conn: sqlite3.Connection) -> dict:
 
 def current_report(conn: sqlite3.Connection) -> dict:
     data = portfolio.report(all_transactions(conn), latest_prices(conn))
-    last = conn.execute("SELECT MAX(imported_at) FROM transactions").fetchone()[0]
+    last = conn.execute(f"SELECT MAX(imported_at) FROM transactions WHERE {SECURITIES}").fetchone()[
+        0
+    ]
     data["last_import"] = last
     live = quotes(conn)
     statuses = compliance.latest(conn)
@@ -312,7 +319,7 @@ def readings_record(market, folder: Path | None, today: date | None = None) -> d
 def state(conn: sqlite3.Connection) -> dict:
     row = conn.execute(
         "SELECT COUNT(*) AS n, MIN(date) AS first, MAX(date) AS last, "
-        "MAX(imported_at) AS imported FROM transactions"
+        f"MAX(imported_at) AS imported FROM transactions WHERE {SECURITIES}"
     ).fetchone()
     return {
         "transactions": row["n"],
