@@ -326,7 +326,7 @@ export function CategoriesTab() {
         <>
           <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {(["depense", "revenu", "investissement", "interne"] as Family[]).map((f) => (
-              <div key={f} className="rounded-md border border-line bg-surface p-4">
+              <div key={f} className="rounded-xl border border-line bg-surface p-4">
                 <p className="text-sm text-muted">{FAMILIES[f]}</p>
                 <p className="num mt-1 font-display text-xl">
                   {signedEuro(data.familles[f].montant)}
@@ -479,7 +479,7 @@ export function ManageTab({ categories, changed }: { categories: Category[]; cha
           <button
             type="submit"
             disabled={rule.categorie == null}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50"
+            className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90 disabled:opacity-50"
           >
             Créer la règle
           </button>
@@ -557,7 +557,7 @@ export function ManageTab({ categories, changed }: { categories: Category[]; cha
           </Field>
           <button
             type="submit"
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+            className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90"
           >
             Ajouter
           </button>

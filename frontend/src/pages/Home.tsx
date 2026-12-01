@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   api,
+  type Attention,
   type Compliance,
   type Gold,
   type Report,
@@ -43,16 +44,21 @@ export function Home({ report }: { report: Report }) {
     <>
       <PageTitle
         lead={
-          before &&
-          `Au trimestre précédent : ${plural(before.manual_orders, "ordre manuel", "ordres manuels")} et ${euro(before.order_fees)} de frais d'ordre.`
+          <>
+            {quarterName(current)} :{" "}
+            {now.manual_orders === 0
+              ? "aucun ordre manuel"
+              : plural(now.manual_orders, "ordre manuel", "ordres manuels")}
+            , {euro(now.order_fees)} de frais d'ordre
+            {before &&
+              ` · au trimestre précédent, ${plural(before.manual_orders, "ordre manuel", "ordres manuels")} et ${euro(before.order_fees)}`}
+          </>
         }
       >
-        {quarterName(current)} :{" "}
-        {now.manual_orders === 0
-          ? "aucun ordre manuel"
-          : plural(now.manual_orders, "ordre manuel", "ordres manuels")}
-        , {euro(now.order_fees)} de frais d'ordre
+        Accueil
       </PageTitle>
+
+      <Overview report={report} />
 
       <RulesSummary stamp={report.last_import} />
 
@@ -295,6 +301,77 @@ function Fact({ label, value, note, loss }: { label: string; value: string; note
       <dt className="text-sm text-muted">{label}</dt>
       <dd className={`num font-display text-2xl ${loss ? "text-loss" : ""}`}>{value}</dd>
       {note && <dd className="text-sm text-muted">{note}</dd>}
+    </div>
+  );
+}
+
+
+/** The top of the home page, as in the Graphite mock-up: the value, the result,
+    and what waits for the user. */
+function Overview({ report }: { report: Report }) {
+  const [attention, setAttention] = useState<Attention | null>(null);
+  useEffect(() => {
+    api.attention().then(setAttention).catch(() => setAttention(null));
+  }, []);
+  const accounts = report.accounts;
+  const priced = accounts.every((a) => a.value != null || a.open_lines === 0);
+  const value = accounts.reduce((sum, a) => sum + (a.value ?? 0), 0);
+  const engaged = accounts.reduce((sum, a) => sum + a.net_invested, 0);
+  const latent = accounts.reduce((sum, a) => sum + (a.latent ?? 0), 0);
+  const cash = accounts.reduce((sum, a) => sum + a.cash_estimate, 0);
+  const items = attention?.a_traiter ?? [];
+  return (
+    <div className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="rounded-xl border border-line bg-surface p-6">
+        <p className="text-[13px] text-muted">Valeur du portefeuille · CTO + PEA</p>
+        <p className="num mt-1 font-display text-[38px] leading-tight">
+          {priced ? euro(value) : "—"}
+        </p>
+        <dl className="mt-5 grid grid-cols-2 gap-4 text-[13px] sm:grid-cols-3">
+          <div>
+            <dt className="text-muted">Résultat latent</dt>
+            <dd className="mt-0.5 text-[15px]">
+              <Result value={priced ? latent : null}>{signedEuro(latent)}</Result>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted">Capital net engagé</dt>
+            <dd className="num mt-0.5 text-[15px]">{euro(engaged)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Espèces (estimé)</dt>
+            <dd className="num mt-0.5 text-[15px]">{euro(cash)}</dd>
+          </div>
+        </dl>
+      </div>
+      <div className="rounded-xl border border-line bg-surface p-5">
+        <p className="flex items-center justify-between text-[13px]">
+          <span className="font-semibold">À traiter</span>
+          <span className="text-muted">
+            {items.length === 0 ? "rien" : plural(items.length, "point", "points")}
+          </span>
+        </p>
+        {items.length === 0 ? (
+          <p className="mt-3 text-[13px] text-muted">Rien n'attend de décision.</p>
+        ) : (
+          <ul className="mt-3 space-y-1">
+            {items.map((item) => (
+              <li key={item.texte}>
+                <a
+                  href={`#/${item.page}`}
+                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-[13px] text-ink hover:bg-surface-2"
+                >
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-alert" />
+                    {item.texte}
+                  </span>
+                  <span aria-hidden="true" className="text-muted">›</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,56 +1,43 @@
 @import "tailwindcss";
 
-/* One accent, and red only where money was lost. System fonts only: the app is
-   local and must not call a font server. */
+/* Graphite: one dark theme, the only one. A mint accent for what went up, coral
+   only where money was lost, amber for what is worth a look. System fonts only:
+   the app is local and must not call a font server. */
 :root {
-  --paper: #f4f6f4;
-  --surface: #ffffff;
-  --ink: #17231f;
-  --muted: #5d6b66;
-  --line: #d8dfdb;
-  --accent: #0e6655;
-  --accent-soft: #e1eeea;
-  --loss: #9e3b2c;
+  color-scheme: dark;
+  --paper: #0f1214;
+  --sidebar: #0b0d0f;
+  --surface: #161b1e;
+  --surface-2: #1c2226;
+  --ink: #e7ebed;
+  --muted: #8f9aa0;
+  --faint: #5d686e;
+  --line: #242b30;
+  --line-soft: #1f262a;
+  --accent: #5fd3b5;
+  --accent-soft: #163029;
+  /* A gain: the accent itself. */
+  --gain: #5fd3b5;
+  --loss: #f2806f;
+  --loss-soft: #36201c;
   /* Something to look at: a rule exceeded, a status to check again. Not a loss. */
-  --alert: #7a5200;
-  /* Chart series: two hues checked for colour-blind separation on this surface. */
-  --chart-1: #0f8a6c;
-  --chart-2: #4a3aa7;
-  /* A falling bar. With --chart-1 (rising) and --chart-2 (average) the three pass
-     the colour-blind checks; rising bars are also drawn hollow, falling ones filled. */
-  --chart-down: #b8402c;
+  --alert: #e9b85c;
+  --alert-soft: #332818;
+  --violet: #a597f2;
+  --violet-soft: #25213d;
+  /* Chart series: mint and violet stay apart for every common colour-blindness;
+     rising bars are also drawn hollow, falling ones filled. */
+  --chart-1: #5fd3b5;
+  --chart-2: #a597f2;
+  --chart-down: #f2806f;
   /* Heat map: three steps down, a neutral middle, three steps up. */
-  --heat-down-3: #b8402c;
-  --heat-down-2: #dc9082;
-  --heat-down-1: #f0d2cb;
-  --heat-flat: #e2e7e4;
-  --heat-up-1: #cde6de;
-  --heat-up-2: #7cc0ad;
-  --heat-up-3: #0c7a60;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #111614;
-    --surface: #181e1b;
-    --ink: #e7ece9;
-    --muted: #98a59f;
-    --line: #2b3430;
-    --accent: #62c4ae;
-    --accent-soft: #1b2f2a;
-    --loss: #e58a78;
-    --alert: #e0b45a;
-    --chart-1: #27a584;
-    --chart-2: #8f83ea;
-    --chart-down: #e66767;
-    --heat-down-3: #e66767;
-    --heat-down-2: #9c463f;
-    --heat-down-1: #55302b;
-    --heat-flat: #2b3430;
-    --heat-up-1: #1d453b;
-    --heat-up-2: #1f7560;
-    --heat-up-3: #27a584;
-  }
+  --heat-down-3: #f2806f;
+  --heat-down-2: #9c4a3f;
+  --heat-down-1: #4a2a25;
+  --heat-flat: #242b30;
+  --heat-up-1: #1f3d35;
+  --heat-up-2: #2e7a65;
+  --heat-up-3: #5fd3b5;
 }
 
 @theme inline {
@@ -62,17 +49,27 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-loss: var(--loss);
+  --color-loss-soft: var(--loss-soft);
   --color-alert: var(--alert);
+  --color-alert-soft: var(--alert-soft);
+  --color-gain: var(--gain);
+  --color-faint: var(--faint);
+  --color-surface-2: var(--surface-2);
+  --color-sidebar: var(--sidebar);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-line-soft: var(--line-soft);
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 
 body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 
 .num {
@@ -101,8 +98,12 @@ table.data th {
 }
 table.data td {
   text-align: right;
-  padding: 9px 0 9px 16px;
-  border-bottom: 1px solid var(--line);
+  padding: 10px 0 10px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  font-variant-numeric: tabular-nums;
+}
+table.data tbody tr:hover td {
+  background: var(--surface-2);
 }
 table.data th:first-child,
 table.data td:first-child {
@@ -298,3 +299,25 @@ table.compliance th:nth-child(4) { text-align: left; }
 table.compliance th:nth-child(5) { width: 128px; }
 table.compliance td { vertical-align: top; }
 table.compliance select { width: 100%; }
+
+/* Graphite: thin scrollbars, selection in the accent's shade, display weight.
+   In the base layer, so the utility classes (text-muted on a link…) still win. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2a3338 transparent;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  a {
+    color: var(--accent);
+  }
+  a:hover {
+    color: var(--ink);
+  }
+}
+.font-display {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}

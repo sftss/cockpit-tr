@@ -68,7 +68,7 @@ export function PerformanceChart({ stamp }: { stamp: string | null }) {
               aria-pressed={span === id}
               onClick={() => setSpan(id)}
               className={`rounded-md px-3 py-1 text-sm ${
-                span === id ? "bg-accent text-surface" : "text-muted hover:bg-accent-soft"
+                span === id ? "bg-accent text-paper font-semibold" : "text-muted hover:bg-accent-soft"
               }`}
             >
               {label}

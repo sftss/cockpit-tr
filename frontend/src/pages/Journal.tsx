@@ -122,7 +122,7 @@ function EntryForm({
   return (
     <form
       aria-label="Note du journal"
-      className="max-w-3xl rounded-md border border-line bg-surface p-5"
+      className="max-w-3xl rounded-xl border border-line bg-surface p-5"
       onSubmit={(e) => {
         e.preventDefault();
         save(draft);
@@ -160,7 +160,7 @@ function EntryForm({
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+          className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90"
         >
           Enregistrer la note
         </button>

@@ -30,7 +30,7 @@ const RANGES = [
 const SHORT_LIST = 10; // trades shown before asking for the whole list
 
 const toggle = (on: boolean) =>
-  `rounded-md px-3 py-1 text-sm ${on ? "bg-accent text-surface" : "text-muted hover:bg-accent-soft"}`;
+  `rounded-md px-3 py-1 text-sm ${on ? "bg-accent text-paper font-semibold" : "text-muted hover:bg-accent-soft"}`;
 
 export function Security({ isin, report }: { isin: string; report: Report }) {
   const [stored, setRange] = usePreference<string>("titre.periode", "1a");

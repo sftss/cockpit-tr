@@ -80,8 +80,8 @@ export function BudgetPage() {
               aria-current={tab === t.id ? "page" : undefined}
               className={
                 tab === t.id
-                  ? "rounded-md bg-accent px-3 py-1.5 font-medium text-surface"
-                  : "rounded-md border border-line px-3 py-1.5 text-muted hover:text-ink"
+                  ? "rounded-lg bg-accent px-3 py-1.5 text-paper font-semibold"
+                  : "rounded-lg border border-line px-3 py-1.5 text-muted hover:text-ink"
               }
             >
               {t.label}
@@ -96,7 +96,7 @@ export function BudgetPage() {
               key={t.id}
               aria-disabled
               title="Prochain lot"
-              className="rounded-md border border-line px-3 py-1.5 text-muted opacity-60"
+              className="rounded-lg border border-line px-3 py-1.5 text-muted opacity-60"
             >
               {t.label}
               <span className="sr-only"> (prochain lot)</span>
@@ -312,7 +312,7 @@ function Metric({
   negative?: boolean;
 }) {
   return (
-    <div className="rounded-md border border-line bg-surface p-5">
+    <div className="rounded-xl border border-line bg-surface p-5">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-2">
         <span className={`num font-display text-2xl ${negative ? "text-loss" : ""}`}>{value}</span>
@@ -458,7 +458,7 @@ function SeriesForm({
   return (
     <form
       aria-label="Récurrent"
-      className="max-w-3xl rounded-md border border-line bg-surface p-5"
+      className="max-w-3xl rounded-xl border border-line bg-surface p-5"
       onSubmit={(e) => {
         e.preventDefault();
         save(draft);
@@ -538,7 +538,7 @@ function SeriesForm({
       <div className="mt-5 flex flex-wrap gap-3">
         <button
           type="submit"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+          className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90"
         >
           Enregistrer
         </button>

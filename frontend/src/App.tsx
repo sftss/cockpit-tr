@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type RefreshOutcome, type Report } from "./api";
+import { api, type Attention, type RefreshOutcome, type Report } from "./api";
+import { Shell, type NavGroup } from "./components/Shell";
 import { Notice } from "./components/ui";
 import { Activity } from "./pages/Activity";
 import { Assistant } from "./pages/Assistant";
@@ -37,6 +38,38 @@ const PAGES = [
 ] as const;
 
 type PageId = (typeof PAGES)[number]["id"];
+
+const GROUPS: NavGroup[] = [
+  { label: "", items: [{ id: "accueil", label: "Accueil" }, { id: "assistant", label: "Assistant" }] },
+  {
+    label: "Investir",
+    items: [
+      { id: "portefeuille", label: "Portefeuille" },
+      { id: "feuille-de-route", label: "Feuille de route" },
+      { id: "tickets", label: "Tickets", badge: "tickets" },
+      { id: "soldees", label: "Lignes soldées" },
+    ],
+  },
+  {
+    label: "Budget",
+    items: [
+      { id: "budget", label: "Budget", badge: "budget" },
+      { id: "fiscal", label: "Fiscal" },
+    ],
+  },
+  {
+    label: "Suivi",
+    items: [
+      { id: "regles", label: "Règles", badge: "regles" },
+      { id: "halalitude", label: "Halalitude", badge: "halalitude" },
+      { id: "veille", label: "Veille" },
+      { id: "revues", label: "Revues", badge: "revues" },
+      { id: "journal", label: "Journal" },
+      { id: "frais", label: "Frais et activité" },
+    ],
+  },
+  { label: "Réglages", items: [{ id: "donnees", label: "Données" }] },
+];
 type Route = { page: PageId; isin?: string };
 
 const REFRESH_EVERY = 120_000; // quotes are asked again every two minutes
@@ -52,12 +85,19 @@ const routeFromHash = (): Route => {
 export default function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
   const [report, setReport] = useState<Report | null>(null);
+  const [attention, setAttention] = useState<Attention | null>(null);
+  const [synced, setSynced] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<RefreshOutcome | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const pausedUntil = useRef(0);
 
   const reload = useCallback(() => {
+    api.attention().then(setAttention).catch(() => setAttention(null));
+    api
+      .trStatus()
+      .then((s) => setSynced(s.derniere_synchro ?? null))
+      .catch(() => setSynced(null));
     api
       .report()
       .then((data) => {
@@ -107,28 +147,13 @@ export default function App() {
   };
 
   return (
-    <div className="mx-auto max-w-[1120px] px-5 pb-20 sm:px-8">
-      <header className="flex flex-wrap items-baseline gap-x-8 gap-y-2 border-b border-line py-5">
-        <span className="font-display text-lg">Cockpit TR</span>
-        <nav aria-label="Pages" className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-          {PAGES.map((p) => (
-            <a
-              key={p.id}
-              href={`#/${p.id}`}
-              aria-current={shown === p.id ? "page" : undefined}
-              className={
-                shown === p.id
-                  ? "border-b-2 border-accent pb-1 font-medium"
-                  : "pb-1 text-muted hover:text-ink"
-              }
-            >
-              {p.label}
-            </a>
-          ))}
-        </nav>
-      </header>
-
-      <main className="pt-10">
+    <Shell
+      groups={GROUPS}
+      active={shown}
+      report={report}
+      attention={attention}
+      synced={synced}
+    >
         {error && (
           <Notice tone="error">
             Le serveur local ne répond pas ({error}). Relancer « cockpit serve », puis recharger la
@@ -161,7 +186,6 @@ export default function App() {
         {report && shown === "frais" && <Activity report={report} />}
         {report && shown === "fiscal" && <FiscalPage />}
         {report && shown === "donnees" && <Data report={report} reload={reload} />}
-      </main>
-    </div>
+    </Shell>
   );
 }

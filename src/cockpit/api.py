@@ -18,6 +18,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import (
     __version__,
+    attention,
     budget,
     categorize,
     compliance,
@@ -259,6 +260,10 @@ def create_app(
     @app.get("/api/state")
     def get_state(c: sqlite3.Connection = Depends(conn)) -> dict:
         return {"version": __version__, **store.state(c)}
+
+    @app.get("/api/attention")
+    def get_attention(c: sqlite3.Connection = Depends(conn)) -> dict:
+        return attention.counts(c)
 
     @app.get("/api/report")
     def get_report(c: sqlite3.Connection = Depends(conn)) -> dict:

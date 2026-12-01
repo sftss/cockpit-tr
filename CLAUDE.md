@@ -88,7 +88,9 @@ cd frontend && npm run build
 ```
 
 Les quatre passent avant toute demande de fusion. Un changement d'écran se
-regarde aussi à l'œil, en clair et en sombre, en large et en étroit.
+regarde aussi à l'œil, en large et en étroit. L'interface n'a qu'un thème,
+sombre (« Graphite ») : ses couleurs sont les variables de
+`frontend/src/index.css`.
 
 ## Repères
 

@@ -78,7 +78,7 @@ export function EnvelopesTab() {
       </Field>
       <button
         type="submit"
-        className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+        className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90"
       >
         Enregistrer
       </button>
@@ -134,7 +134,7 @@ export function EnvelopesTab() {
             <Section key={title} title={title}>
               <ul className="grid gap-4 md:grid-cols-2">
                 {list.map((e) => (
-                  <li key={e.categorie} className="rounded-md border border-line bg-surface p-5">
+                  <li key={e.categorie} className="rounded-xl border border-line bg-surface p-5">
                     <EnvelopeCard envelope={e} current={month === thisMonth()} />
                     {editing === e.categorie ? (
                       form(e.categorie)
@@ -206,7 +206,7 @@ export function EnvelopesTab() {
 
 function Summary({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-line bg-surface p-4">
+    <div className="rounded-xl border border-line bg-surface p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className="num mt-1 font-display text-xl">{value}</p>
     </div>
