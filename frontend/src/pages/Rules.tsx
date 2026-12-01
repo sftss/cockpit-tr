@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Deviation, type Rule, type RuleKind, type RuleLine, type RulesState } from "../api";
-import { Notice, PageTitle, Quiet, Section, TableWrap, inputClass } from "../components/ui";
+import { Notice, PageTitle, Pill, Quiet, Section, TableWrap, inputClass } from "../components/ui";
 import { accountName, date, euro, number, percent, plural, quarterName, today } from "../format";
 
 const OPERATIONS: Record<string, string> = {
@@ -52,8 +52,11 @@ export function Rules() {
               : "Aucun écart sans motif. Une règle ne bloque rien : elle demande d'écrire pourquoi on s'en écarte."
         }
       >
-        {quarterName(state.quarter)} : {plural(orders.count, "ordre manuel", "ordres manuels")}
-        {orders.limit != null && ` sur ${number(orders.limit)} prévus`}
+        Règles du portefeuille
+        <span className="ml-3 align-middle text-[15px] font-normal text-muted">
+          {quarterName(state.quarter)} : {plural(orders.count, "ordre manuel", "ordres manuels")}
+          {orders.limit != null && ` sur ${number(orders.limit)} prévus`}
+        </span>
       </PageTitle>
 
       {error && (
@@ -67,7 +70,7 @@ export function Rules() {
       </Section>
 
       <Section
-        title="Écarts"
+        title={state.pending > 0 ? `Écarts · ${plural(state.pending, "attend", "attendent")} un motif` : "Écarts"}
         note="Les transactions importées qui s'écartent d'une règle en vigueur le jour où elles ont été passées. Le motif s'enregistre en quittant le champ."
       >
         {state.deviations.length === 0 ? (
@@ -130,36 +133,48 @@ export function Rules() {
 
 export function Counters({ lines }: { lines: RuleLine[] }) {
   return (
-    <TableWrap>
-      <table className="data counters">
-        <thead>
-          <tr>
-            <th>Règle</th>
-            <th>Constaté</th>
-            <th>Prévu</th>
-            <th>État</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((line) => (
-            <tr key={line.kind}>
-              <td>{line.label}</td>
-              <td className="num">{observed(line)}</td>
-              <td className="tabular-nums">{expected(line)}</td>
-              <td>
-                {line.breaches > 0 ? (
-                  <span className="text-alert">{plural(line.breaches, "écart", "écarts")}</span>
-                ) : hasValue(line) ? (
-                  "dans la règle"
-                ) : (
-                  <span className="text-muted">pas de valeur</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableWrap>
+    <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+      {lines.map((line) => {
+        const valued = hasValue(line);
+        const share =
+          line.limit == null || line.kind === "nouvelle_ligne_valeur_minimum"
+            ? null
+            : line.limit > 0
+              ? Math.min(line.count / line.limit, 1)
+              : line.count > 0
+                ? 1
+                : 0;
+        return (
+          <div
+            key={line.kind}
+            className={`flex flex-col gap-2.5 rounded-xl border bg-surface-2 p-4 ${
+              line.breaches > 0 ? "border-alert/40" : "border-line"
+            }`}
+          >
+            <p className="flex items-start justify-between gap-3 text-[13px]">
+              <span className="text-muted">{line.label}</span>
+              {line.breaches > 0 ? (
+                <Pill tone="watch">{plural(line.breaches, "écart", "écarts")}</Pill>
+              ) : valued ? (
+                <Pill tone="good">dans la règle</Pill>
+              ) : (
+                <Pill>pas de valeur</Pill>
+              )}
+            </p>
+            <p className="num text-[17px] font-semibold">{observed(line)}</p>
+            {share != null && (
+              <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-line">
+                <div
+                  className={`h-full rounded-full ${line.breaches > 0 ? "bg-alert" : "bg-accent"}`}
+                  style={{ width: `${share * 100}%` }}
+                />
+              </div>
+            )}
+            <p className="text-xs text-muted">{expected(line)}</p>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

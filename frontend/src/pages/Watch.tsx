@@ -7,7 +7,7 @@ import {
   type WatchSource,
   type WatchTitle,
 } from "../api";
-import { Notice, PageTitle, Section, TableWrap, inputClass } from "../components/ui";
+import { Notice, PageTitle, Pill, Section, TableWrap } from "../components/ui";
 import { date, percent, plural, signedPercent } from "../format";
 
 const FOLLOWED = { ligne: "ligne détenue", cible: "cible de la feuille de route" } as const;
@@ -56,13 +56,21 @@ export function Watch() {
 
   return (
     <>
-      <PageTitle lead="Faits publics relevés par une IA, chacun avec sa source à vérifier. Ni prédiction, ni consigne d'achat ou de vente ; la Halalitude se vérifie à part.">
-        Veille du {date(report.du)} au {date(report.au)} :{" "}
-        {followed.length === 0
-          ? "aucun titre suivi dans la liste"
-          : news === 0
-            ? "rien de notable sur les titres suivis"
-            : `du nouveau sur ${plural(news, "titre suivi", "titres suivis")}`}
+      <PageTitle
+        lead={
+          <>
+            Du {date(report.du)} au {date(report.au)} ·{" "}
+            {followed.length === 0
+              ? "aucun titre suivi dans la liste"
+              : news === 0
+                ? "rien de notable sur les titres suivis"
+                : `du nouveau sur ${plural(news, "titre suivi", "titres suivis")}`}
+            . Faits publics relevés par une IA, chacun avec sa source à vérifier ; ni prédiction, ni
+            consigne d'achat ou de vente.
+          </>
+        }
+      >
+        Veille hebdomadaire
       </PageTitle>
 
       {error && (
@@ -72,21 +80,33 @@ export function Watch() {
       )}
 
       {data.weeks.length > 1 && (
-        <label className="mb-8 block text-sm">
-          <span className="mr-3 text-muted">Semaine</span>
-          <select
-            value={report.semaine}
-            onChange={(e) => load(e.target.value)}
-            className={inputClass}
-          >
-            {data.weeks.map((week) => (
-              <option key={week.semaine} value={week.semaine}>
-                du {date(week.du)} au {date(week.au)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Semaine">
+          {data.weeks.map((week) => (
+            <button
+              key={week.semaine}
+              type="button"
+              aria-pressed={week.semaine === report.semaine}
+              onClick={() => load(week.semaine)}
+              title={`Du ${date(week.du)} au ${date(week.au)}`}
+              className={`rounded-full border px-3 py-1.5 text-[13px] whitespace-nowrap ${
+                week.semaine === report.semaine
+                  ? "border-accent/40 bg-accent-soft text-accent"
+                  : "border-line text-muted hover:text-ink"
+              }`}
+            >
+              S{Number(week.semaine.slice(-2))}
+              <span className="sr-only">, du {date(week.du)} au {date(week.au)}</span>
+            </button>
+          ))}
+        </div>
       )}
+
+      <div className="grid gap-x-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(380px,1fr)]">
+        <div className="min-w-0">{report.lecture && <Reading lecture={report.lecture} />}</div>
+        <div className="min-w-0">
+          <Record />
+        </div>
+      </div>
 
       <Section
         title="Lignes détenues et cibles"
@@ -127,6 +147,7 @@ export function Watch() {
         </Section>
       )}
 
+      <div className="grid gap-x-6 lg:grid-cols-2">
       {report.macro.length > 0 && (
         <Section title="Contexte">
           <ul className="max-w-[80ch] space-y-3">
@@ -161,8 +182,7 @@ export function Watch() {
         </Section>
       )}
 
-      {report.lecture && <Reading lecture={report.lecture} />}
-      <Record />
+      </div>
     </>
   );
 }
@@ -181,7 +201,7 @@ function Reading({ lecture }: { lecture: Lecture }) {
   return (
     <Section
       title="Lecture de la semaine"
-      note="Interprétation rédigée par une IA à partir des faits ci-dessus. Ce n'est pas un conseil en investissement : la balance est une opinion argumentée, qui se trompera régulièrement. Elle ne justifie aucun ordre à elle seule."
+      note="Une interprétation tenue à part des faits, pas une prédiction ni un conseil : la balance est une opinion argumentée, qui se trompera régulièrement. Elle ne justifie aucun ordre à elle seule."
     >
       <div className="max-w-[90ch] space-y-10">
         <ReadingBlock title="Marché" reading={lecture.marche} />
@@ -292,17 +312,22 @@ function ReadingBlock({ title, tag, reading }: { title: string; tag?: string; re
         {title}
         {tag && <span className="ml-2 text-sm font-normal text-muted">{tag}</span>}
       </h3>
-      <p className="mt-1">
-        Balance : <span className="font-medium">{LEANS[reading.balance.sens]}</span>
-        <span className="text-muted">, confiance {reading.balance.confiance}.</span>{" "}
-        {reading.balance.motif}
+      <p className="mt-2 flex flex-wrap items-center gap-2">
+        <Pill tone="other">Balance {LEANS[reading.balance.sens]}</Pill>
+        <Pill tone={reading.balance.confiance === "faible" ? "watch" : "neutral"}>
+          Confiance {reading.balance.confiance}
+        </Pill>
       </p>
-      <div className="mt-4 grid gap-x-10 gap-y-4 md:grid-cols-2">
-        <Arguments title="Ce qui pousse à la hausse" items={reading.hausse} />
-        <Arguments title="Ce qui pousse à la baisse" items={reading.baisse} />
-      </div>
-      <div className="mt-4">
-        <h4 className="text-sm text-muted">Ce qui trancherait</h4>
+      <p className="mt-2 text-[13px]">{reading.balance.motif}</p>
+      <div className="mt-4 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
+        <div className="rounded-lg border border-line-soft bg-surface-2 p-3">
+          <Arguments title="Pousse à la hausse" items={reading.hausse} />
+        </div>
+        <div className="rounded-lg border border-line-soft bg-surface-2 p-3">
+          <Arguments title="Pousse à la baisse" items={reading.baisse} />
+        </div>
+      <div className="rounded-lg border border-line-soft bg-surface-2 p-3">
+        <h4 className="text-[13px] text-muted">Ce qui trancherait</h4>
         <ul className="mt-1 space-y-1.5">
           {reading.signaux.map((signal) => (
             <li key={signal.texte}>
@@ -311,6 +336,7 @@ function ReadingBlock({ title, tag, reading }: { title: string; tag?: string; re
             </li>
           ))}
         </ul>
+      </div>
       </div>
     </article>
   );
