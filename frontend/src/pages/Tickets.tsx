@@ -9,12 +9,20 @@ import {
   type TicketListing,
   type TicketOrderType,
   type TicketSide,
+  type TicketStatus,
   type TicketTrade,
 } from "../api";
-import { Button, Field, Notice, PageTitle, Quiet, Section, TableWrap, inputClass } from "../components/ui";
+import { Button, Field, Notice, PageTitle, Pill, Quiet, TableWrap, inputClass } from "../components/ui";
 import { accountName, clock, date, euro, percent, plural, quantity } from "../format";
 
 const OTHER = "autre";
+
+const STATUS_TONE: Record<TicketStatus, "good" | "watch" | "neutral" | "other"> = {
+  pret: "good",
+  brouillon: "watch",
+  execute: "neutral",
+  abandonne: "neutral",
+};
 
 /** What a control concluded, in words: the colour only repeats it. */
 const OUTCOME: Record<ControlState, string> = {
@@ -38,6 +46,9 @@ export function Tickets({ report }: { report: Report }) {
   const [data, setData] = useState<TicketListing | null>(null);
   const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string>("tous");
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const load = () =>
     api
@@ -71,10 +82,22 @@ export function Tickets({ report }: { report: Report }) {
     drafts.length > 0 && plural(drafts.length, "brouillon", "brouillons"),
   ].filter(Boolean);
 
+  const filters = [
+    { id: "tous", label: "Tous", list: data.tickets },
+    { id: "pret", label: "Prêts", list: ready },
+    { id: "brouillon", label: "Brouillons", list: drafts },
+    { id: "execute", label: "Exécutés", list: executed },
+    { id: "abandonne", label: "Abandonnés", list: dropped },
+  ] as const;
+  const shown = filters.find((f) => f.id === filter)?.list ?? data.tickets;
+  const selected =
+    data.tickets.find((t) => t.id === chosen) ?? (creating ? undefined : (ready[0] ?? drafts[0] ?? shown[0]));
+
   return (
     <>
-      <PageTitle lead="Un ticket prépare et contrôle un ordre. L'ordre se passe ensuite dans l'application Trade Republic, à la main : rien ne part de cet ordinateur.">
-        Tickets : {counts.length > 0 ? counts.join(", ") : "aucun ticket en cours"}
+      <PageTitle lead="Préparés et contrôlés ici, passés dans l'application Trade Republic, à la main : rien ne part de cet ordinateur.">
+        Tickets d'ordre
+        {counts.length > 0 && <span className="ml-3 align-middle text-[15px] font-normal text-muted">{counts.join(", ")}</span>}
       </PageTitle>
 
       {error && (
@@ -83,66 +106,120 @@ export function Tickets({ report }: { report: Report }) {
         </div>
       )}
 
-      <Section title="Nouveau ticket">
-        <NewTicket report={report} roadmap={roadmap} create={(draft) => act(() => api.createTicket(draft))} />
-      </Section>
-
-      {ready.length > 0 && (
-        <Section
-          title="Prêts"
-          note="À recopier dans Trade Republic. Après l'ordre, importer le nouvel export des transactions : le ticket se rapproche de sa transaction."
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        {filters.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={filter === f.id}
+            onClick={() => setFilter(f.id)}
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] ${
+              filter === f.id ? "border-accent/40 bg-accent-soft text-accent" : "border-line text-muted hover:text-ink"
+            }`}
+          >
+            {f.label}
+            <span className="num text-xs opacity-80">{f.list.length}</span>
+          </button>
+        ))}
+        <span className="flex-1" />
+        <Button
+          onClick={() => {
+            setCreating(true);
+            setChosen(null);
+          }}
         >
-          <ul className="border-t border-line">
-            {ready.map((ticket) => (
-              <li key={ticket.id} className="border-b border-line py-6">
-                <ReadyTicket ticket={ticket} data={data} act={act} />
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+          Nouveau ticket
+        </Button>
+      </div>
 
-      {drafts.length > 0 && (
-        <Section title="Brouillons">
-          <ul className="border-t border-line">
-            {drafts.map((ticket) => (
-              <li key={ticket.id} className="border-b border-line py-6">
-                <DraftTicket ticket={ticket} data={data} act={act} />
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+      <div className="grid gap-5 lg:grid-cols-[minmax(280px,1fr)_minmax(0,2fr)]">
+        <section className="self-start rounded-xl border border-line bg-surface p-2">
+          {shown.length === 0 ? (
+            <p className="p-4 text-[13px] text-muted">Aucun ticket ici.</p>
+          ) : (
+            <ul>
+              {shown.map((t) => {
+                const current = !creating && selected?.id === t.id;
+                return (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChosen(t.id);
+                        setCreating(false);
+                      }}
+                      aria-current={current ? "true" : undefined}
+                      className={`flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left ${
+                        current ? "bg-surface-2" : "hover:bg-surface-2"
+                      }`}
+                    >
+                      <Pill tone={t.side === "BUY" ? "good" : "other"}>{data.sides[t.side]}</Pill>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold">{t.name}</span>
+                        <span className="block text-xs text-muted">
+                          {accountName(t.account)}
+                          {t.amount != null && ` · ${euro(t.amount)}`}
+                        </span>
+                      </span>
+                      <Pill tone={STATUS_TONE[t.status]}>{data.statuses[t.status]}</Pill>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
-      {executed.length > 0 && (
-        <Section title="Exécutés" note="Ce qui était prévu, à côté de ce qui a été fait.">
-          <Executed tickets={executed} data={data} act={act} />
-        </Section>
-      )}
-
-      {dropped.length > 0 && (
-        <Section title="Abandonnés">
-          <ul className="border-t border-line text-sm">
-            {dropped.map((ticket) => (
-              <li key={ticket.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-line py-3">
-                <span>
-                  {data.sides[ticket.side]} · {ticket.name}, {accountName(ticket.account)}
-                  {ticket.amount != null && `, ${euro(ticket.amount)}`}
-                </span>
-                <span className="text-muted">abandonné le {date(ticket.closed_at)}</span>
-                <span className="ml-auto flex gap-4">
-                  <LinkButton onClick={() => act(() => api.setTicketStatus(ticket.id, "brouillon"))}>
-                    Reprendre
-                  </LinkButton>
-                  <LinkButton tone="loss" onClick={() => act(() => api.deleteTicket(ticket.id))}>
-                    Supprimer
-                  </LinkButton>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+        <section className="min-w-0 rounded-xl border border-line bg-surface p-5">
+          {creating || !selected ? (
+            <>
+              <h2 className="mb-4 text-[15px] font-semibold">Nouveau ticket</h2>
+              <NewTicket
+                report={report}
+                roadmap={roadmap}
+                create={(draft) =>
+                  act(async () => {
+                    const made = await api.createTicket(draft);
+                    setCreating(false);
+                    setChosen(made.id);
+                  })
+                }
+              />
+            </>
+          ) : (
+            <>
+              <p className="mb-4 text-xs text-muted">
+                Ticket n° {selected.id} · créé le {date(selected.created_at)}
+              </p>
+              {selected.status === "pret" && <ReadyTicket ticket={selected} data={data} act={act} />}
+              {selected.status === "brouillon" && <DraftTicket ticket={selected} data={data} act={act} />}
+              {selected.status === "execute" && <Executed tickets={[selected]} data={data} act={act} />}
+              {selected.status === "abandonne" && (
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[13px]">
+                  <span>
+                    {data.sides[selected.side]} · {selected.name}, {accountName(selected.account)}
+                    {selected.amount != null && `, ${euro(selected.amount)}`}
+                  </span>
+                  <span className="text-muted">abandonné le {date(selected.closed_at)}</span>
+                  <span className="ml-auto flex gap-4">
+                    <LinkButton onClick={() => act(() => api.setTicketStatus(selected.id, "brouillon"))}>
+                      Reprendre
+                    </LinkButton>
+                    <LinkButton tone="loss" onClick={() => act(() => api.deleteTicket(selected.id))}>
+                      Supprimer
+                    </LinkButton>
+                  </span>
+                </div>
+              )}
+              {selected.status === "pret" && (
+                <p className="mt-5 border-t border-line-soft pt-4 text-xs text-muted">
+                  Rien ne part de cet ordinateur. Après l'ordre, importez le nouvel export : le ticket sera rapproché de sa transaction.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      </div>
     </>
   );
 }

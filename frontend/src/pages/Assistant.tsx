@@ -108,19 +108,27 @@ export function Assistant() {
       {!status.configured ? (
         <KeySetup onSaved={setStatus} />
       ) : (
-        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <nav aria-label="Discussions" className="text-sm">
-            <Quiet
+        <div className="grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+          <nav aria-label="Discussions" className="flex flex-col gap-4 self-start rounded-xl border border-line bg-surface p-3 text-[13px]">
+            <button
+              type="button"
               onClick={() => {
                 setConversation(null);
                 setError(null);
               }}
+              className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-left font-semibold hover:border-accent hover:text-accent"
             >
-              Nouvelle discussion
-            </Quiet>
-            <ul className="mt-4 border-t border-line">
+              + Nouvelle discussion
+            </button>
+            <p className="px-1 text-[11px] font-semibold tracking-wide text-muted uppercase">Récentes</p>
+            <ul className="-mt-2 max-h-[50vh] overflow-y-auto">
               {threads.map((thread) => (
-                <li key={thread.id} className="flex items-baseline gap-2 border-b border-line py-2">
+                <li
+                  key={thread.id}
+                  className={`group flex items-start gap-2 rounded-lg px-2 py-2 ${
+                    conversation?.id === thread.id ? "bg-surface-2" : "hover:bg-surface-2"
+                  }`}
+                >
                   <button
                     type="button"
                     onClick={() => open(thread.id)}
@@ -137,9 +145,9 @@ export function Assistant() {
                     type="button"
                     onClick={() => remove(thread.id)}
                     aria-label={`Supprimer la discussion « ${thread.title} »`}
-                    className="text-xs text-muted hover:text-loss"
+                    className="text-xs text-faint hover:text-loss"
                   >
-                    Supprimer
+                    ×
                   </button>
                 </li>
               ))}
@@ -147,7 +155,7 @@ export function Assistant() {
             <Month usage={status.month} />
           </nav>
 
-          <div className="min-w-0">
+          <section className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5">
             {turns.length === 0 && !live && (
               <div className="mb-8">
                 <p className="max-w-[60ch] text-muted">
@@ -207,7 +215,7 @@ export function Assistant() {
             )}
 
             <form
-              className="mt-8 border-t border-line pt-5"
+              className="mt-6 border-t border-line-soft pt-4"
               onSubmit={(e) => {
                 e.preventDefault();
                 send(draft);
@@ -235,15 +243,17 @@ export function Assistant() {
                 >
                   {live ? "Réponse en cours…" : "Envoyer"}
                 </button>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={webSearch}
-                    onChange={(e) => setWebSearch(e.target.checked)}
-                    className="size-4 accent-[var(--accent)]"
-                  />
-                  Recherche web <span className="text-muted">(0,01 $ par recherche)</span>
-                </label>
+                <button
+                  type="button"
+                  aria-pressed={webSearch}
+                  onClick={() => setWebSearch(!webSearch)}
+                  title="0,01 $ par recherche"
+                  className={`rounded-full border px-3 py-1.5 text-[13px] ${
+                    webSearch ? "border-accent/40 bg-accent-soft text-accent" : "border-line text-muted hover:text-ink"
+                  }`}
+                >
+                  Recherche web {webSearch ? "activée" : "désactivée"}
+                </button>
                 <label className="flex items-center gap-2">
                   <span className="text-muted">Modèle</span>
                   <select value={model} onChange={(e) => setModel(e.target.value)} className={inputClass}>
@@ -256,7 +266,7 @@ export function Assistant() {
                 </label>
               </div>
             </form>
-          </div>
+          </section>
         </div>
       )}
 
@@ -269,17 +279,24 @@ export function Assistant() {
 
 function Question({ text }: { text: string }) {
   return (
-    <p className="max-w-[70ch] whitespace-pre-wrap rounded-lg bg-accent-soft px-4 py-3">{text}</p>
+    <p className="ml-auto max-w-[70ch] whitespace-pre-wrap rounded-xl border border-line bg-surface-2 px-4 py-3">
+      {text}
+    </p>
   );
 }
 
 function Activity({ items }: { items: { label: string; writes: boolean }[] }) {
   if (items.length === 0) return null;
   return (
-    <ul className="mb-3 text-xs text-muted">
+    <ul className="mb-3 flex flex-wrap gap-1.5 text-xs">
       {items.map((item, index) => (
-        <li key={index} className={item.writes ? "font-medium text-accent" : undefined}>
-          {item.label}
+        <li
+          key={index}
+          className={`rounded-full border px-2.5 py-0.5 ${
+            item.writes ? "border-accent/40 bg-accent-soft text-accent" : "border-line text-muted"
+          }`}
+        >
+          {item.writes ? "✎" : "⌕"} {item.label}
         </li>
       ))}
     </ul>
@@ -325,11 +342,23 @@ function Month({ usage }: { usage: MonthUsage }) {
   const near = usage.share_of_budget >= 0.8;
   const spent = usage.cost_eur != null ? euro(usage.cost_eur) : dollars(usage.cost_usd);
   return (
-    <p className={`mt-5 text-xs ${near ? "text-alert" : "text-muted"}`}>
-      Ce mois-ci : environ {spent} sur {euro(usage.budget_eur)} de budget (
-      {percent(usage.share_of_budget)}), {usage.calls} appels.
-      {near && " Le budget est presque atteint."}
-    </p>
+    <div className="rounded-lg border border-line-soft bg-surface-2 p-3 text-xs">
+      <p className="flex justify-between">
+        <span className="text-muted">Ce mois-ci</span>
+        <span className={`num ${near ? "text-alert" : ""}`}>
+          {spent} / {euro(usage.budget_eur)}
+        </span>
+      </p>
+      <div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
+        <div
+          className={`h-full rounded-full ${near ? "bg-alert" : "bg-accent"}`}
+          style={{ width: `${Math.min(usage.share_of_budget, 1) * 100}%` }}
+        />
+      </div>
+      <p className="mt-2 text-muted">
+        {percent(usage.share_of_budget)} du budget, {usage.calls} appels. Repère, rien n'est bloqué.
+      </p>
+    </div>
   );
 }
 
