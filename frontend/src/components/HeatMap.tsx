@@ -167,7 +167,7 @@ export function HeatMap({ report }: { report: Report }) {
             aria-pressed={mode === id}
             onClick={() => setMode(id)}
             className={`rounded-md px-3 py-1 text-sm ${
-              mode === id ? "bg-accent text-surface" : "text-muted hover:bg-accent-soft"
+              mode === id ? "bg-accent text-paper font-semibold" : "text-muted hover:bg-accent-soft"
             }`}
           >
             {MODES[id].label}

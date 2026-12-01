@@ -107,7 +107,7 @@ export function TradeRepublic({ reload }: { reload: () => void }) {
       {!status.identifiants || editing ? (
         <form
           aria-label="Identifiants Trade Republic"
-          className="max-w-xl rounded-md border border-line bg-surface p-5"
+          className="max-w-xl rounded-xl border border-line bg-surface p-5"
           onSubmit={(e) => {
             e.preventDefault();
             saveCredentials();
@@ -139,7 +139,7 @@ export function TradeRepublic({ reload }: { reload: () => void }) {
             <button
               type="submit"
               disabled={busy !== null}
-              className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90 disabled:opacity-50"
             >
               Enregistrer
             </button>
@@ -191,7 +191,7 @@ export function TradeRepublic({ reload }: { reload: () => void }) {
               <button
                 type="submit"
                 disabled={busy !== null}
-                className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50"
+                className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90 disabled:opacity-50"
               >
                 Valider
               </button>

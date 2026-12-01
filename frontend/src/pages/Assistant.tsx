@@ -231,7 +231,7 @@ export function Assistant() {
                 <button
                   type="submit"
                   disabled={!!live || !draft.trim()}
-                  className="rounded-md bg-accent px-4 py-2 font-medium text-surface hover:opacity-90 disabled:opacity-50"
+                  className="rounded-lg bg-accent px-4 py-2 text-paper font-semibold hover:opacity-90 disabled:opacity-50"
                 >
                   {live ? "Réponse en cours…" : "Envoyer"}
                 </button>
@@ -269,7 +269,7 @@ export function Assistant() {
 
 function Question({ text }: { text: string }) {
   return (
-    <p className="max-w-[70ch] whitespace-pre-wrap rounded-md bg-accent-soft px-4 py-3">{text}</p>
+    <p className="max-w-[70ch] whitespace-pre-wrap rounded-lg bg-accent-soft px-4 py-3">{text}</p>
   );
 }
 
@@ -551,7 +551,7 @@ function Settings({
           </ul>
           {editing ? (
             <form
-              className="mt-4 rounded-md border border-line bg-surface p-5"
+              className="mt-4 rounded-xl border border-line bg-surface p-5"
               onSubmit={(e) => {
                 e.preventDefault();
                 act(async () => {
@@ -583,7 +583,7 @@ function Settings({
               <div className="mt-4 flex gap-3">
                 <button
                   type="submit"
-                  className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+                  className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90"
                 >
                   Enregistrer le document
                 </button>

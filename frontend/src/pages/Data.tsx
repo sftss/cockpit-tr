@@ -142,7 +142,7 @@ export function Data({ report, reload }: { report: Report | null; reload: () => 
               placeholder="Nom (facultatif)"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="w-64 rounded-md border border-line bg-surface px-3 py-2 text-sm"
+              className="w-64 rounded-xl border border-line bg-surface px-3 py-2 text-sm"
             />
             <Button onClick={takeSnapshot}>Créer un snapshot</Button>
           </div>
@@ -410,7 +410,7 @@ function Proposal({ found, choose }: { found: Candidates | null; choose: (symbol
             <button
               type="button"
               onClick={() => choose(c.symbol)}
-              className="rounded-md border border-accent px-3 py-1 text-accent hover:bg-accent-soft"
+              className="rounded-lg border border-accent px-3 py-1 text-accent hover:bg-accent-soft"
             >
               Choisir
             </button>
@@ -433,7 +433,7 @@ function SymbolInput({ item, save }: { item: Instrument; save: (isin: string, sy
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => draft.trim() !== stored && save(item.isin, draft.trim())}
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-      className="w-28 rounded-md border border-line bg-surface px-2 py-1 text-right"
+      className="w-28 rounded-xl border border-line bg-surface px-2 py-1 text-right"
     />
   );
 }

@@ -166,7 +166,7 @@ function LotForm({
   return (
     <form
       aria-label="Lot d'or"
-      className="max-w-4xl rounded-md border border-line bg-surface p-5"
+      className="max-w-4xl rounded-xl border border-line bg-surface p-5"
       onSubmit={(e) => {
         e.preventDefault();
         save(draft);
@@ -194,7 +194,7 @@ function LotForm({
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+          className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90"
         >
           Enregistrer le lot
         </button>

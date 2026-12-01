@@ -618,6 +618,11 @@ export type Treasury = {
   } | null;
 };
 
+export type Attention = {
+  badges: { tickets: number; regles: number; halalitude: number; revues: number; budget: number };
+  a_traiter: { page: string; texte: string }[];
+};
+
 export type SnapshotSummary = {
   id: number;
   taken_at: string;
@@ -1089,6 +1094,7 @@ async function sendMessage(
 
 export const api = {
   report: () => request<Report>("/api/report"),
+  attention: () => request<Attention>("/api/attention"),
   importCsv: (text: string) =>
     request<ImportReport>("/api/import/csv", {
       method: "POST",

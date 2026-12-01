@@ -22,12 +22,12 @@ export function TreasuryTab() {
   return (
     <>
       <div className="mb-10 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-md border border-line bg-surface p-5">
+        <div className="rounded-xl border border-line bg-surface p-5">
           <p className="text-sm text-muted">Patrimoine net</p>
           <p className="num mt-1 font-display text-2xl">{euro(data.patrimoine_net)}</p>
           <p className="mt-1 text-xs text-muted">Comptes, espèces, titres, moins le prêt ; chaque part à sa date.</p>
         </div>
-        <div className="rounded-md border border-line bg-surface p-5">
+        <div className="rounded-xl border border-line bg-surface p-5">
           <p className="text-sm text-muted">Solde net depuis janvier</p>
           <p className="num mt-1 font-display text-2xl">{signedEuro(data.cumul_annee)}</p>
           <p className="mt-1 text-xs text-muted">Revenus − dépenses − investi, mouvements internes exclus.</p>
@@ -88,7 +88,7 @@ export function TreasuryTab() {
 
       {data.estimation && (
         <Section title={`Estimation au ${date(data.estimation.fin_de_mois)}`}>
-          <div className="max-w-3xl rounded-md border border-line bg-surface p-5 text-sm">
+          <div className="max-w-3xl rounded-xl border border-line bg-surface p-5 text-sm">
             <p>
               Compte courant : <span className="num">{euro(data.estimation.solde_releve)}</span> au relevé du{" "}
               {date(data.estimation.date_releve)}, puis{" "}

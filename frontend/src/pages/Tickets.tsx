@@ -258,7 +258,7 @@ function NewTicket({
       </Field>
       <button
         type="submit"
-        className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+        className="rounded-lg bg-accent px-4 py-2 text-sm text-paper font-semibold hover:opacity-90"
       >
         Créer le brouillon
       </button>
@@ -478,7 +478,7 @@ function DraftTicket({
           <button
             type="submit"
             disabled={!dirty}
-            className="rounded-md border border-accent px-3 py-1 text-sm text-accent hover:bg-accent-soft disabled:opacity-50"
+            className="rounded-lg border border-accent px-3 py-1 text-sm text-accent hover:bg-accent-soft disabled:opacity-50"
           >
             Enregistrer
           </button>
@@ -547,7 +547,7 @@ function ReadyTicket({
     <article aria-label={`Prêt : ${data.sides[ticket.side]} ${ticket.name}`}>
       <Heading ticket={ticket} data={data} />
 
-      <div className="mt-4 max-w-[60rem] rounded-md border border-line bg-surface p-5">
+      <div className="mt-4 max-w-[60rem] rounded-xl border border-line bg-surface p-5">
         <h4 className="text-sm font-medium">À recopier dans Trade Republic</h4>
         <dl className="mt-3 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <Line label="Titre" value={ticket.name} note={ticket.isin} />

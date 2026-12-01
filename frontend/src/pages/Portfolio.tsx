@@ -219,7 +219,7 @@ function ManualPrice({ position: p, save }: { position: Position; save: (isin: s
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-      className="num w-24 rounded-md border border-line bg-surface px-2 py-1 text-right"
+      className="num w-24 rounded-xl border border-line bg-surface px-2 py-1 text-right"
     />
   );
 }

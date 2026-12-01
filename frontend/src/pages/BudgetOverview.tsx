@@ -51,8 +51,8 @@ export function OverviewTab() {
               aria-current={period === p.id ? "true" : undefined}
               className={
                 period === p.id
-                  ? "rounded-md border border-accent bg-accent-soft px-3 py-1.5 text-ink"
-                  : "rounded-md border border-line px-3 py-1.5 text-muted hover:text-ink"
+                  ? "rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-ink"
+                  : "rounded-lg border border-line px-3 py-1.5 text-muted hover:text-ink"
               }
             >
               {p.label}
@@ -65,7 +65,7 @@ export function OverviewTab() {
             aria-label="Mois"
             value={month}
             onChange={(e) => setMonth(e.target.value || today().slice(0, 7))}
-            className="num rounded-md border border-line bg-surface px-2 py-1 text-sm"
+            className="num rounded-xl border border-line bg-surface px-2 py-1 text-sm"
           />
         )}
       </div>
@@ -160,7 +160,7 @@ export function OverviewTab() {
 
 function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-md border border-line bg-surface p-4">
+    <div className="rounded-xl border border-line bg-surface p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className="num mt-1 font-display text-xl">{value}</p>
       {note && <p className="mt-1 text-xs text-muted">{note}</p>}

@@ -50,8 +50,8 @@ export function FiscalPage() {
             aria-current={y === year ? "page" : undefined}
             className={
               y === year
-                ? "rounded-md bg-accent px-3 py-1.5 font-medium text-surface"
-                : "rounded-md border border-line px-3 py-1.5 text-muted hover:text-ink"
+                ? "rounded-lg bg-accent px-3 py-1.5 text-paper font-semibold"
+                : "rounded-lg border border-line px-3 py-1.5 text-muted hover:text-ink"
             }
           >
             Revenus {y}
@@ -82,7 +82,7 @@ function Year({ view }: { view: FiscalYear }) {
         </p>
         <a
           href={api.fiscalExcelUrl(view.annee)}
-          className="rounded-md border border-accent px-3 py-1 text-sm text-accent hover:bg-accent-soft"
+          className="rounded-lg border border-accent px-3 py-1 text-sm text-accent hover:bg-accent-soft"
         >
           Exporter en Excel
         </a>
@@ -198,7 +198,7 @@ function Year({ view }: { view: FiscalYear }) {
       >
         <ul className="space-y-4 text-sm">
           {view.comptes_3916.map((a) => (
-            <li key={a.compte} className="rounded-md border border-line bg-surface p-4">
+            <li key={a.compte} className="rounded-xl border border-line bg-surface p-4">
               <p className="font-medium">{a.compte}</p>
               <p className="mt-1">
                 {a.etablissement}, {a.adresse}
