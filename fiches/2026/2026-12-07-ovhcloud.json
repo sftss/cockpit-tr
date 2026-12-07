@@ -1,0 +1,56 @@
+{
+  "nom": "OVHcloud",
+  "ticker": "OVH",
+  "place": "Euronext Paris",
+  "date": "2026-12-07",
+  "devise": "EUR",
+  "unite": "millions d'euros, sauf PER et taux",
+  "chiffres": {
+    "produits_physiques": false,
+    "chiffre_affaires": {"2022": 788.0, "2023": 897.3, "2024": 993.1, "2025": 1084.6, "2026": 1145.1},
+    "cash_flow_libre": {"2022": -179.3, "2023": -28.0, "2024": 25.1, "2025": 50.1, "2026": 51.6},
+    "chiffre_affaires_12m": 1145.1,
+    "resultat_net_12m": 9.4,
+    "resultat_operationnel_12m": 77.8,
+    "ebitda_12m": 480.5,
+    "dette_nette": 1157.0,
+    "capitaux_propres": 74.5,
+    "taux_impot": 0.544,
+    "per": 255.0,
+    "taux_distribution": null
+  },
+  "calculs": {
+    "douze_mois": "exercice 2026, clos le 31/08/2026 : ce sont les derniers comptes publiés, sans comptes intermédiaires depuis",
+    "cash_flow_libre": "flux nets liés à l'activité − décaissements d'immobilisations corporelles et incorporelles, avant intérêts et loyers : 274.1 − 453.4 (2022) ; 329.8 − 357.8 (2023) ; 368.2 − 343.1 (2024) ; 419.0 − 368.9 (2025) ; 474.0 − 422.4 (2026). Le groupe publie un « Levered Free Cash-Flow » de −27.0 en 2025 et +24.7 en 2026, après intérêts et loyers, mais en rajoutant 49.5 de composants achetés d'avance pour 2027",
+    "resultat_operationnel_12m": "résultat opérationnel (EBIT) publié, après autres produits et charges non courants (−4.4) ; avant ces éléments : 460.5 − 378.3 = 82.2",
+    "ebitda_12m": "EBITDA ajusté publié ; EBITDA courant, après rémunération en actions : 460.5",
+    "dette_nette": "endettement financier net publié au 31/08/2026, hors dettes locatives (1 103 au 31/08/2025) ; avec les dettes locatives (107.3 + 37.0) : 1137.0 + 75.0 + 144.3 − 55.3 = 1301.0, base du levier de 2,7 publié par le groupe",
+    "capitaux_propres": "bilan publié au 31/08/2026 (28.2 au 31/08/2025, 393.0 au 31/08/2024)",
+    "taux_impot": "non publié : impôt 11.2 / résultat avant impôt (77.8 − 57.2 = 20.6)",
+    "per": "PER sur 12 mois (Stocklake) au cours de 15,30 €, sur un bénéfice par action arrondi à 0,06 € ; capitalisation / résultat net : 2339.3 / 9.4 = 249",
+    "taux_distribution": "pas de dividende : aucun pour les exercices 2022 à 2025 (document d'enregistrement universel 2025), aucun mentionné dans le communiqué annuel 2026, rendement nul chez Stocklake"
+  },
+  "complements": {
+    "cours": 15.30,
+    "capitalisation": 2339.3,
+    "per_a_terme": 33.2,
+    "roe": 0.183,
+    "cours_sur_actif_net": 31.4,
+    "rendement_dividende": 0.0,
+    "objectif_moyen_analystes": 15.50,
+    "nombre_analystes": 9,
+    "levier_publie_dettes_locatives_comprises": 2.7,
+    "roce_publie": 0.077,
+    "levered_free_cash_flow_publie": 24.7
+  },
+  "sources": [
+    "https://www.globenewswire.com/news-release/2026/10/20/3384010/0/fr/ensemble-des-objectifs-2026-atteints-discipline-de-l-ex%C3%A9cution-cap-sur-la-cr%C3%A9ation-de-valeur.html",
+    "https://corporate.ovhcloud.com/en/newsroom/news/financial-results-fy26/",
+    "https://www.globenewswire.com/news-release/2025/10/21/3169916/0/en/ovhcloud-fy25-results.html",
+    "https://corporate.ovhcloud.com/en/newsroom/news/fy2024-annual-results/",
+    "https://echanges.dila.gouv.fr/OPENDATA/AMF/ECO/2023/10/FCECO072788_20231025.pdf",
+    "https://echanges.dila.gouv.fr/OPENDATA/AMF/ECO/2022/10/FCECO069041_20221026.pdf",
+    "https://corporate.ovhcloud.com/sites/default/files/2025-11/ovh_urd_2025_fr_mel_bis_25_11_12.pdf",
+    "Stocklake, fiche OVH.PA du 07/12/2026"
+  ]
+}
