@@ -1,0 +1,74 @@
+# Stellantis (STLAP, Euronext Paris) — fiche du 8 décembre 2026
+
+**5 / 20 — écarté**
+
+Constructeur automobile (Peugeot, Citroën, Fiat, Opel, Jeep, Ram, Dodge et d'autres marques), avec une activité de services financiers. Chiffres en millions d'euros, sur les douze derniers mois publiés (exercice 2025 et neuf premiers mois 2026).
+
+| Critère | Valeur | Points | Barème |
+| --- | --- | --- | --- |
+| Croissance du chiffre d'affaires | 0,7 % par an (2021–2025) | 1 / 3 | ≥ 10 %/an : 3 · 5 à 10 % : 2 · 0 à 5 % : 1 · en baisse : 0 |
+| Marge nette | -9,5 % | 0 / 3 | ≥ 10 % : 3 · ≥ 5 % : 2 · ≥ 2,5 % : 1 · sinon 0 (seuils des produits physiques) |
+| Dette nette / EBITDA | trésorerie nette | 3 / 3 | < 2 ou trésorerie nette : 3 · 2 à 3 : 1 · ≥ 3 : 0 |
+| Croissance du cash-flow libre | négatif en 2025 | 0 / 3 | ≥ 10 %/an : 3 · 0 à 10 % : 2 · positif mais en baisse ou irrégulier : 1 · négatif au dernier exercice : 0 |
+| ROIC | -26,0 % | 0 / 4 | ≥ 20 % : 4 · ≥ 15 % : 3 · ≥ 10 % : 2 · ≥ 5 % : 1 · sinon 0 |
+| PER (12 derniers mois) | bénéfice négatif | 0 / 2 | < 25 : 2 · 25 à 35 : 1 · ≥ 35 ou bénéfice négatif : 0 |
+| Taux de distribution | pas de dividende | 1 / 2 | ≤ 60 % : 2 · 60 à 80 % : 1 · > 80 % : 0 · pas de dividende : 1 |
+
+## Ce qui porte la note
+
+- Trois des cinq points viennent du bilan industriel : trésorerie nette de 5 400 M€ au 30 septembre 2026, contre 6 694 M€ fin 2025 et 15 128 M€ fin 2024. Ce chiffre exclut les services financiers. Il bénéficie aussi de l'émission, en mars 2026, de titres hybrides perpétuels comptés en capitaux propres (5 110 M€).
+- Le chiffre d'affaires 2025 (153 508 M€) dépasse à peine celui de 2021 (149 419 M€). Il a culminé à 189 544 M€ en 2023.
+- Les pertes coûtent les points de marge nette, de ROIC et de PER : −15 400 M€ de résultat net part du groupe sur douze mois. Elles viennent surtout des charges de fin 2025 (programmes annulés, plateformes dépréciées, garanties). Sur douze mois, 17 301 M€ de charges sont classées à part par le groupe.
+- Le cash-flow libre industriel est négatif deux années de suite : −6 045 M€ en 2024 et −4 525 M€ en 2025, après 12 858 M€ en 2023.
+- Le dividende 2026 est suspendu, ce qui vaut un point sur deux dans le barème.
+
+## Scénario haussier
+
+Le chiffre d'affaires des neuf premiers mois 2026 progresse de 7 %, à 119 225 M€. Le résultat net repasse au-dessus de zéro (217 M€, contre −6 788 M€) et l'Amérique du Nord redevient bénéficiaire (611 M€ de résultat opérationnel ajusté, contre −1 457 M€). Le groupe confirme ses objectifs 2026 et vise un cash-flow libre industriel positif en 2027. Si les charges de fin 2025 ne se répètent pas, elles sortiront du calcul sur douze mois avec les comptes annuels 2026. La liquidité industrielle est de 42 652 M€.
+
+## Scénario baissier
+
+Le troisième trimestre 2026 est de nouveau en perte (−453 M€), avec une marge opérationnelle ajustée de 0,7 %. L'Europe élargie perd 311 M€ au trimestre, contre un gain de 157 M€ un an plus tôt, à cause de remises plus fortes et d'un mix défavorable. Le cash-flow libre industriel est de −4 009 M€ au trimestre et de −4 930 M€ sur neuf mois. Si cette consommation dure, la trésorerie nette industrielle peut disparaître. La dette totale est passée de 45 947 M€ à 55 999 M€ en neuf mois, surtout dans les services financiers. Les droits de douane coûteraient environ 1,0 Md€ net en 2026, selon le groupe.
+
+## Sensibilité de la note
+
+- En comptant les services financiers, le groupe est en dette nette de 22 537 M€ : la note serait de 2. Le barème ne convient pas aux activités financières.
+- En comptant les titres hybrides comme de la dette, il resterait 290 M€ de trésorerie nette : la note resterait de 5, mais de justesse.
+- Avec le résultat opérationnel ajusté (517 M€ sur douze mois), le ROIC serait de 0,8 % : la note resterait de 5. Les charges exceptionnelles n'expliquent donc pas tout.
+- Un cash-flow libre positif au dernier exercice ajouterait un point : la note serait de 6.
+- Avec en plus une marge nette de 2,5 % (environ 4 032 M€ de résultat net) et un PER sous 25, la note serait de 9, toujours « écarté ».
+- La croissance du chiffre d'affaires dépend de l'année de départ. Depuis 2022, elle est de −5,1 % par an et la note serait de 4. Avec le chiffre 2021 pro forma (152 119 M€), elle serait de 0,2 % par an et la note ne changerait pas.
+
+## Repères hors barème
+
+| Repère | Valeur |
+| --- | --- |
+| Cours | 3,153 € (clôture du 7 décembre 2026) |
+| Plus haut et plus bas sur un an | 10,336 € et 3,085 € |
+| Capitalisation | 9 218 M€ |
+| PER à terme | 2,8 (titre coté à New York ; suppose un retour aux bénéfices) |
+| ROE | −26,5 % |
+| Cours sur actif net | 0,15 |
+| Rendement du dividende | 0 % (dividende 2026 suspendu) |
+| Résultat opérationnel ajusté, 12 derniers mois | 517 M€ |
+| Cash-flow libre industriel, 12 derniers mois | −2 146 M€ |
+| Objectif moyen des analystes | 6,16 $ (8 analystes), pour un cours de 3,34 $ à New York |
+| Dette totale / capitalisation, indicatif | environ 607 % (55 999 M€ de dettes au 30/09/2026) ; environ 281 % sans les 30 120 M€ des services financiers |
+
+## Conformité
+
+Non vérifiée ici. La description du groupe montre une activité manifestement exclue, minoritaire dans le chiffre d'affaires : les services financiers (crédit à intérêt aux clients et aux concessionnaires, location). Ils pèsent 3 725 M€ de chiffre d'affaires en 2025, pour 153 508 M€ au niveau du groupe. Le ratio dette totale / capitalisation ci-dessus est indicatif et dépasse largement le seuil AAOIFI de 30 %, même sans les services financiers. La Halalitude se vérifie à part, dans les screeners, avant toute décision.
+
+## Sources
+
+- [Résultats du troisième trimestre 2026](https://www.sec.gov/Archives/edgar/data/0001605484/000160548426000090/stellantisnvq32026pressrel.htm)
+- [Rapport intermédiaire au 30 septembre 2026](https://www.sec.gov/Archives/edgar/data/0001605484/000160548426000092/stellantisnvq32026interimr.htm)
+- [Résultats annuels 2025](https://www.globenewswire.com/news-release/2026/02/26/3245242/0/en/Stellantis-Reports-Full-Year-2025-Financial-Results.html)
+- [Comptes 2025 par activité (amortissements, services financiers)](https://www.stellantis.com/content/dam/stellantis-corporate/investors/bond-info/stellantis/Stellantis-NV-20251231-Supplemental-Information-Financial-Data-by-Activity.pdf)
+- [Résultats annuels 2023, avec 2022](https://fcagroup.gcs-web.com/node/8821/html)
+- [Résultats annuels 2021](https://www.globenewswire.com/news-release/2022/02/23/2390002/0/en/Stellantis-Posts-Record-Results-in-its-First-Year-with-11-8-AOI-Margin-1-2-and-13-4-Billion-Net-Profit-1-on-a-Pro-Forma-basis.html)
+- [Cours et capitalisation, Zonebourse](https://www.zonebourse.com/cours/action/STELLANTIS-N-V-117814143/cotations/117750959)
+- [Plus haut et plus bas sur un an, Bourse Direct](https://www.boursedirect.fr/en/market/euronext-paris/stellantis-n-v-NL00150001Q9-STLAP-EUR-XPAR/seance)
+- Stocklake, fiche STLA (New York) du 08/12/2026 (PER à terme, ROE, consensus) ; le titre de Paris n'y est pas couvert
+
+*Grille de tri, pas une prédiction ni une recommandation d'achat.*
