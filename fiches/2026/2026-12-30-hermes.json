@@ -1,0 +1,78 @@
+{
+  "nom": "Hermès",
+  "ticker": "RMS",
+  "place": "Euronext Paris",
+  "date": "2026-12-30",
+  "devise": "EUR",
+  "unite": "millions d'euros, sauf PER et taux",
+  "chiffres": {
+    "produits_physiques": true,
+    "chiffre_affaires": {
+      "2021": 8982,
+      "2022": 11602,
+      "2023": 13427,
+      "2024": 15170,
+      "2025": 16002
+    },
+    "cash_flow_libre": {
+      "2021": 2661,
+      "2022": 3405,
+      "2023": 3192,
+      "2024": 3767,
+      "2025": 3880
+    },
+    "chiffre_affaires_12m": 16131,
+    "resultat_net_12m": 4516,
+    "resultat_operationnel_12m": 6593,
+    "ebitda_12m": 7577,
+    "dette_nette": -12310,
+    "capitaux_propres": 19023,
+    "taux_impot": 0.334,
+    "per": 28.1,
+    "taux_distribution": 0.418
+  },
+  "calculs": {
+    "douze_mois": "exercice 2025 − 1er semestre 2025 + 1er semestre 2026",
+    "chiffre_affaires_12m": "16002 − 8034 + 8163",
+    "resultat_net_12m": "résultat net part du groupe publié : 4524 − 2246 + 2238",
+    "resultat_operationnel_12m": "résultat opérationnel publié, égal au résultat opérationnel courant (aucun élément non courant) : 6569 − 3327 + 3351",
+    "ebitda_12m": "le groupe ne publie pas l'EBITDA : résultat opérationnel + dotations aux amortissements des immobilisations et droits d'utilisation et dépréciations du tableau de flux, soit (6569 + 926) − (3327 + 463) + (3351 + 521). Sans effet sur la note : le groupe a une trésorerie nette",
+    "dette_nette": "trésorerie nette publiée au 30/06/2026 (12310), hors dettes locatives, comptée en négatif. Dettes locatives au 30/06/2026 : 1934 + 345 = 2279 ; en les comptant, la trésorerie nette resterait de 10031. Trésorerie nette retraitée publiée : 12926",
+    "capitaux_propres": "capitaux propres part du groupe publiés au 30/06/2026",
+    "taux_impot": "impôt sur 12 mois / résultat avant impôt sur 12 mois : (2263 − 1230 + 1217) / (6775 − 3475 + 3441). Il comprend la contribution exceptionnelle française sur les grandes entreprises",
+    "per": "Stocklake non disponible dans cette session : cours de clôture du 28/12/2026 (1209 €) / résultat dilué par action sur 12 mois (43,07 − 21,39 + 21,32 = 43,00 €)",
+    "taux_distribution": "dividende 2025 de 18,00 € par action / résultat dilué par action 2025 de 43,07 €",
+    "chiffre_affaires": "2021 : communiqué annuel 2022 ; 2022 et 2023 : communiqué annuel 2023 ; 2024 et 2025 : communiqué annuel 2025",
+    "cash_flow_libre": "cash-flow disponible ajusté publié (flux liés à l'activité − investissements opérationnels − remboursement des dettes locatives). 2021 : communiqué annuel 2022 ; 2022 et 2023 : communiqué annuel 2023 ; 2024 et 2025 : communiqué annuel 2025",
+    "capitalisation": "1209 € × 105 569 412 actions au 30/06/2026 (actions autodétenues comprises)",
+    "rendement_dividende": "18,00 / 1209"
+  },
+  "complements": {
+    "cours": 1209,
+    "capitalisation": 127633,
+    "rendement_dividende": 0.015,
+    "objectif_moyen_analystes": 1407.88,
+    "nombre_analystes": 24,
+    "objectif_median_analystes": 1350,
+    "per_estime_2026": 28.0,
+    "plus_haut_un_an": 2300,
+    "plus_bas_un_an": 1154.5,
+    "cash_flow_libre_s1_2026": 2182,
+    "cash_flow_libre_s1_2025": 1847,
+    "chiffre_affaires_9_mois_2026": 12300,
+    "croissance_9_mois_2026_change_constant": 0.055,
+    "croissance_t3_2026_change_constant": 0.043
+  },
+  "sources": [
+    "https://www.mfn.se/one/a/hermes/hermes-international-2025-full-year-results-a01f2a5e",
+    "https://mfn.se/all/a/hermes/hermes-international-2026-half-year-results-be9f20c4",
+    "https://www.finanznachrichten.de/nachrichten-2026-07/69152014-hermes-international-2026-half-year-results-399.htm",
+    "https://mfn.se/all/a/hermes/hermes-international-2025-half-year-results-b0918fd8",
+    "https://www.nasdaq.com/press-release/hermes-international:-2023-full-year-results-2024-02-09",
+    "https://ca.finance.yahoo.com/news/herm-international-2022-full-results-070000758.html",
+    "https://www.journalduluxe.fr/fr/business/hermes-chiffres-ventes-troisieme-trimestre-2026",
+    "https://datacedar.com/fr/markets/euronext-paris/rms",
+    "https://www.marketscreener.com/quote/stock/HERMES-INTERNATIONAL-4657/",
+    "https://www.ideal-investisseur.fr/actions-b/laction-hermes-gagne-1-et-devance-lvmh-et-kering-dior-en-retrait/32431.html"
+  ]
+}
